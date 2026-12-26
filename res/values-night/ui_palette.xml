@@ -11,4 +11,5 @@
   <color name="ui_accent_fill">@color/ui_dark_accent_fill</color>
   <color name="ui_accent_surface">@color/ui_dark_accent_surface</color>
   <color name="ui_on_accent">@color/ui_dark_on_accent</color>
+  <color name="app_canvas">#141416</color>
 </resources>

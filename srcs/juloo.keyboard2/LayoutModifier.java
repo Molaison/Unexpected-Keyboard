@@ -11,6 +11,9 @@ public final class LayoutModifier
 {
   static Config globalConfig;
   static KeyboardData.Row bottom_row;
+  static KeyboardData.Row pinyin_bottom_row;
+  static KeyboardData.Row terminal_row;
+  static KeyboardData.Row terminal_chords;
   static KeyboardData.Row number_row_no_symbols;
   static KeyboardData.Row number_row_symbols;
   static KeyboardData num_pad;
@@ -25,7 +28,7 @@ public final class LayoutModifier
    *  - Add the optional numpad and number row
    *  - Add the extra keys
    */
-  public static KeyboardData modify_layout(KeyboardData kw)
+  public static KeyboardData modify_layout(KeyboardData kw, boolean chat)
   {
     // Extra keys are removed from the set as they are encountered during the
     // first iteration then automatically added.
@@ -54,7 +57,7 @@ public final class LayoutModifier
     }
     // Add the bottom row before computing the extra keys
     if (kw.bottom_row)
-      kw = kw.insert_row(bottom_row, kw.rows.size());
+      kw = kw.insert_row(chat ? pinyin_bottom_row : bottom_row, kw.rows.size());
     // Split the layout in landscape orientation
     if (globalConfig.split_layout)
       kw = LayoutLandscapeModifier.transform_to_landscape(kw);
@@ -90,6 +93,27 @@ public final class LayoutModifier
     if (added_number_row != null)
       kw = kw.insert_row(added_number_row, 0);
     return kw;
+  }
+
+  /** Give a custom layout without Ctrl or Fn a place for them on the strip. */
+  static KeyboardData with_terminal_row(KeyboardData layout)
+  {
+    final boolean addCtrl = layout.findKeyWithValue(KeyValue.getKeyByName("ctrl")) == null;
+    final boolean addFn = layout.findKeyWithValue(KeyValue.getKeyByName("fn")) == null;
+    KeyboardData.Row row = terminal_row;
+    if (addCtrl || addFn)
+      row = row.mapKeys(new KeyboardData.MapKeyValues() {
+        public KeyValue apply(KeyValue k, boolean localized)
+        {
+          if (k.getKind() == KeyValue.Kind.Char)
+          {
+            if (addCtrl && k.getChar() == '-') return KeyValue.getKeyByName("ctrl");
+            if (addFn && k.getChar() == '/') return KeyValue.getKeyByName("fn");
+          }
+          return k;
+        }
+      });
+    return layout.insert_row(row, 0);
   }
 
   /** Handle the numpad layout. The [main_kw] is used to adapt the numpad to
@@ -159,6 +183,10 @@ public final class LayoutModifier
     EditorConfig ec = globalConfig.editor_config;
     switch (orig.getKind())
     {
+      case Stateful:
+        if (!ec.pinyin_available && orig.getStateful() == KeyValue.Stateful.Toggle_pinyin)
+          return KeyValue.getKeyByName(".");
+        break;
       case Event:
         switch (orig.getEvent())
         {
@@ -210,6 +238,9 @@ public final class LayoutModifier
       number_row_no_symbols = KeyboardData.load_row(res, R.xml.number_row_no_symbols);
       number_row_symbols = KeyboardData.load_row(res, R.xml.number_row);
       bottom_row = KeyboardData.load_row(res, R.xml.bottom_row);
+      pinyin_bottom_row = KeyboardData.load_row(res, R.xml.pinyin_bottom_row);
+      terminal_row = KeyboardData.load_row(res, R.xml.terminal_row);
+      terminal_chords = KeyboardData.load_row(res, R.xml.terminal_chords);
       num_pad = KeyboardData.load_num_pad(res);
       split_middle_column = KeyboardData.load_row(res, R.xml.split_middle_column);
     }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kb_tools">Tools</string>
+  <string name="kb_pins">Pinned clips</string>
+  <string name="kb_customize">Customize toolbar</string>
+  <string name="kb_customize_hint">Tap a slot, then pick a tool to replace or swap.</string>
+  <string name="kb_save_toolbar">Save toolbar</string>
+  <string name="kb_hide">Hide keyboard</string>
+  <string name="kb_layout">Keyboards</string>
+  <string name="kb_english">English</string>
+  <string name="kb_full">Pinyin · 26 keys</string>
+  <string name="kb_nine">Pinyin · 9 keys</string>
+  <string name="kb_symbols_key">#+=</string>
+  <string name="kb_symbols">Symbols</string>
+  <string name="kb_separate">Split</string>
+  <string name="kb_emoji">Emoji</string>
+  <string name="kb_voice">Tap to talk</string>
+  <string name="kb_voice_stop">Finish</string>
+  <string name="kb_voice_hold">Release to finish · Slide up to cancel</string>
+  <string name="kb_voice_release_cancel">Release to cancel</string>
+  <string name="kb_voice_cancel">Cancel voice input</string>
+  <string name="kb_term_row">Terminal keys</string>
+  <string name="kb_term_tools">Shortcuts</string>
+  <string name="kb_term_preview">Review command</string>
+  <string name="kb_hide_clip">Dismiss paste suggestion</string>
+  <string name="kb_predictions">Next words</string>
+  <string name="kb_clear_composition">Clear composition</string>
+  <string name="kb_close_predictions">Dismiss suggestions</string>
+  <string name="kb_dictionary">Dictionaries</string>
+  <string name="kb_switch_ime">Switch keyboard</string>
+  <string name="kb_edit">Edit</string>
+  <string name="kb_select_all">Select all</string>
+  <string name="kb_copy">Copy</string>
+  <string name="kb_cut">Cut</string>
+  <string name="kb_redo">Redo</string>
+  <string name="kb_delete_word">Delete word</string>
+</resources>

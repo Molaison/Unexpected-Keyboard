@@ -83,6 +83,11 @@ public final class PinyinInput implements AutoCloseable
 
   public void start(EditorInfo info, boolean preferChinese, boolean preferNineKey)
   {
+    start(info, preferChinese, preferNineKey, false);
+  }
+
+  public void start(EditorInfo info, boolean preferChinese, boolean preferNineKey, boolean terminal)
+  {
     InputConnection connection = host.getCurrentInputConnection();
     if (connection != null) connection.finishComposingText();
     // Never commit the preceding editor's pending text into this new editor.
@@ -91,7 +96,9 @@ public final class PinyinInput implements AutoCloseable
     if (decoder != null) composition = newComposition();
     available = permitsChinese(info.inputType);
     chinese = available && preferChinese && !prefersLatin(info.inputType);
-    inlineComposition = (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
+    // Some terminal views advertise text input but forward the composing span
+    // to the shell. Only the candidate bar should show uncommitted syllables.
+    inlineComposition = !terminal && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
     learningEnabled = (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
     if (decoder != null) decoder.setLearningEnabled(learningEnabled);
     publish();
@@ -338,7 +345,8 @@ public final class PinyinInput implements AutoCloseable
       if (predictions.length > 0)
       {
         InputConnection connection = host.getCurrentInputConnection();
-        CharSequence before = connection == null ? null : connection.getTextBeforeCursor(PredictionContext.LIMIT, 0);
+        CharSequence before = !inlineComposition || connection == null ? null
+          : connection.getTextBeforeCursor(PredictionContext.LIMIT, 0);
         // Our own commit also sends a selection update. Keep its predictions
         // only while the editor still reports the same context and no selection.
         if (start != end || (before != null && !predictionContext.equals(PredictionContext.tail(before)))
@@ -405,7 +413,7 @@ public final class PinyinInput implements AutoCloseable
   {
     decoder.reset();
     InputConnection connection = host.getCurrentInputConnection();
-    CharSequence before = connection == null ? null
+    CharSequence before = !inlineComposition || connection == null ? null
       : connection.getTextBeforeCursor(PredictionContext.LIMIT, 0);
     predictionContext = before == null ? PredictionContext.append(predictionContext, text)
       : PredictionContext.tail(before);

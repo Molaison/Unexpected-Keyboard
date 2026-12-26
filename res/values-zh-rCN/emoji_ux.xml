@@ -16,4 +16,22 @@
     <item>符号</item>
     <item>旗帜</item>
   </string-array>
+  <string name="symbol_panel">符号</string>
+  <string name="symbol_recent_category">最近使用的符号</string>
+  <string name="symbol_recent_empty_title">还没有最近使用的符号</string>
+  <string name="symbol_recent_empty_description">用过的符号会按使用顺序显示在这里。</string>
+  <string name="symbol_browse">浏览符号</string>
+  <string name="symbol_keep_open">锁定面板，连续输入符号</string>
+  <string name="symbol_return_after">输入一个符号后返回键盘</string>
+  <string name="symbol_pair_label">插入 %1$s，光标放在中间</string>
+  <string name="emoji_panel">表情</string>
+  <string name="emoji_back_to_groups">返回表情分类</string>
+  <string name="emoji_variants">选择肤色</string>
+  <string-array name="symbol_category_names">
+    <item>中文</item>
+    <item>英文</item>
+    <item>编程</item>
+    <item>成对</item>
+    <item>数学</item>
+  </string-array>
 </resources>

@@ -16,6 +16,10 @@ public class Theme
   public final int colorKeyActivated;
   public final int colorKeyAction;
   public final int colorKeySpaceBar;
+  public final int colorKeyEdge;
+  public final int colorKeyPrimary;
+  public final int colorKeyHint;
+  public final float keyDepth;
 
   // Optional keyboard background gradient
   public final boolean hasKeyboardGradient;
@@ -57,7 +61,9 @@ public class Theme
     colorKeyActivated = s.getColor(R.styleable.keyboard_colorKeyActivated, 0);
     colorKeyAction = s.getColor(R.styleable.keyboard_colorKeyAction, colorKey);
     colorKeySpaceBar = s.getColor(R.styleable.keyboard_colorKeySpaceBar, colorKey);
-    // colorKeyboard = s.getColor(R.styleable.keyboard_colorKeyboard, 0);
+    colorKeyEdge = s.getColor(R.styleable.keyboard_colorKeyEdge, 0);
+    colorKeyPrimary = s.getColor(R.styleable.keyboard_colorKeyPrimary, 0);
+    keyDepth = colorKeyEdge == 0 ? 0 : context.getResources().getDisplayMetrics().density;
     colorNavBar = s.getColor(R.styleable.keyboard_navigationBarColor, 0);
     isLightNavBar = s.getBoolean(R.styleable.keyboard_windowLightNavigationBar, false);
     labelColor = s.getColor(R.styleable.keyboard_colorLabel, 0);
@@ -65,6 +71,7 @@ public class Theme
     pressedColor = s.getColor(R.styleable.keyboard_colorLabelPressed, labelColor);
     lockedColor = s.getColor(R.styleable.keyboard_colorLabelLocked, 0);
     subLabelColor = s.getColor(R.styleable.keyboard_colorSubLabel, 0);
+    colorKeyHint = s.getColor(R.styleable.keyboard_colorKeyHint, subLabelColor);
     secondaryLabelColor = adjustLight(labelColor,
         s.getFloat(R.styleable.keyboard_secondaryDimming, 0.25f));
     greyedLabelColor = adjustLight(labelColor,
@@ -119,6 +126,8 @@ public class Theme
     public final float row_height;
     public final Paint keyboard_background_paint;
     public final Paint indication_paint;
+    public final Paint key_edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    public final Paint primary = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public final Key key;
     public final Key key_activated;
@@ -132,8 +141,14 @@ public class Theme
       // height of the candidates view into account.
       row_height = Math.min(config.keyboard_rows_height_pixels,
           (config.screenHeightPixels - config.keyboard_rows_height_pixels) / layout.keysHeight);
-      vertical_margin = Math.max(theme.minimumKeyGap, config.key_vertical_margin * row_height);
-      horizontal_margin = Math.max(theme.minimumKeyGap, config.key_horizontal_margin * keyWidth);
+      float minGap = Math.min(theme.minimumKeyGap, keyWidth * 0.16f);
+      vertical_margin = Math.max(minGap + Math.min(3 * theme.keyDepth, row_height * .05f),
+          config.key_vertical_margin * row_height);
+      horizontal_margin = Math.max(minGap, config.key_horizontal_margin * keyWidth);
+      key_edge.setColor(theme.colorKeyEdge);
+      key_edge.setAlpha(config.keyOpacity);
+      primary.setColor(theme.colorKeyPrimary);
+      primary.setAlpha(config.keyOpacity);
       // Add half of the key margin on the left and on the top as it's also
       // added on the right and on the bottom of every keys.
       margin_top = config.marginTop + vertical_margin / 2;
@@ -167,7 +182,7 @@ public class Theme
 
     public static final class Key
     {
-      public final Paint bg_paint = new Paint();
+      public final Paint bg_paint = new Paint(Paint.ANTI_ALIAS_FLAG);
       public final Paint border_left_paint;
       public final Paint border_top_paint;
       public final Paint border_right_paint;
@@ -244,7 +259,7 @@ public class Theme
 
     static Paint init_border_paint(Config config, float border_width, int color)
     {
-      Paint p = new Paint();
+      Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
       p.setAlpha(config.keyOpacity);
       p.setStyle(Paint.Style.STROKE);
       p.setStrokeWidth(border_width);

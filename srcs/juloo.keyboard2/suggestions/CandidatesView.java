@@ -17,6 +17,9 @@ public class CandidatesView extends LinearLayout
 {
   private final String[] _items = new String[Suggestions.MAX_COUNT];
   private final TextView[] _item_views = new TextView[Suggestions.MAX_COUNT];
+  public interface OnCandidatesChanged { void changed(boolean visible); }
+  private OnCandidatesChanged observer;
+  public void setOnCandidatesChanged(OnCandidatesChanged o) { observer = o; }
 
   public CandidatesView(Context context, AttributeSet attrs)
   {
@@ -48,6 +51,7 @@ public class CandidatesView extends LinearLayout
         v.setVisibility(View.GONE);
       }
     }
+    if (observer != null) observer.changed(s.count > 0);
   }
 
   void clear_candidates()
@@ -57,6 +61,7 @@ public class CandidatesView extends LinearLayout
       _items[i] = null;
       _item_views[i].setVisibility(View.GONE);
     }
+    if (observer != null) observer.changed(false);
   }
 
   public void refresh_config(Config config)
@@ -68,14 +73,11 @@ public class CandidatesView extends LinearLayout
   /** Set the height of the suggestion row and the text size. */
   void set_sizes(Config config)
   {
-    // Make the candidates view about as high as a keyboard row.
+    // PinyinCandidatesView provides one fixed-height strip in both modes.
     float row_height = config.keyboard_rows_height_pixels * (1 - config.key_vertical_margin);
-    ViewGroup.MarginLayoutParams p =
-      (ViewGroup.MarginLayoutParams)getLayoutParams();
-    p.height = (int)row_height;
-    setLayoutParams(p);
     // Match the size of labels on the keyboard.
-    float text_size = row_height * config.characterSize * config.labelTextSize;
+    float text_size = Math.min(row_height * config.characterSize * config.labelTextSize,
+        18 * getResources().getDisplayMetrics().scaledDensity);
     for (TextView v : _item_views)
     {
       // Set text size and enable auto size if supported.

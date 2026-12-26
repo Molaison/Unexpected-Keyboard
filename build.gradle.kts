@@ -28,6 +28,8 @@ android {
     targetSdk { version = release(36) }
     versionCode = 59
     versionName = "2.1.3"
+    resValue("string", "app_name", "@string/app_name_doubao")
+    resValue("bool", "release_updates", "true")
     testInstrumentationRunner = "juloo.keyboard2.PinyinSmokeTest"
     externalNativeBuild {
       ndkBuild {
@@ -94,7 +96,6 @@ android {
         "proguard-rules.pro")
       isShrinkResources = true
       isDebuggable = false
-      resValue("string", "app_name", "@string/app_name_doubao")
       signingConfig = signingConfigs["release"]
     }
 
@@ -102,8 +103,17 @@ android {
       isMinifyEnabled = false
       isShrinkResources = false
       isDebuggable = true
-      resValue("string", "app_name", "@string/app_name_doubao")
       resValue("bool", "debug_logs", "true")
+      signingConfig = signingConfigs["debug"]
+    }
+
+    // A release-like IME that can be selected alongside the installed keyboard.
+    create("preview") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".preview"
+      versionNameSuffix = "-preview"
+      resValue("string", "app_name", "Unexpected Keyboard · Preview")
+      resValue("bool", "release_updates", "false")
       signingConfig = signingConfigs["debug"]
     }
   }

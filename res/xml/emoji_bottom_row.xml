@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bottom row used in the emoji pane. -->
+<!-- Retain the keyboard's repeat and swipe gestures while browsing the panel. -->
 <keyboard bottom_row="false">
   <row height="0.95">
-    <key role="action" key0="switch_back_emoji"/>
-    <key role="space_bar" width="3" key0="space" key5="cursor_left" key6="cursor_right"/>
-    <key role="action" key0="backspace" key2="delete"/>
-    <key role="action" key0="enter" key2="action"/>
+    <key role="action" width="1.25" c="switch_back_emoji"/>
+    <key role="action" c="left"/>
+    <key role="space_bar" width="2" c="space" w="cursor_left" e="cursor_right"/>
+    <key role="action" c="right"/>
+    <key role="action" c="backspace" ne="delete"/>
+    <key role="action" width="1.25" c="enter" ne="action"/>
   </row>
 </keyboard>

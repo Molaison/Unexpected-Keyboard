@@ -85,7 +85,17 @@ Building the debug apk:
 
 Nix users can call gradle directly: `gradle assembleDebug`.
 
-If the build succeeds, the debug apk is located in `build/outputs/apk/debug/app-debug.apk`.
+The debug APK is generated under `build/outputs/apk/debug/`.
+
+### Trying the keyboard alongside an installed version
+
+Use `./gradlew assemblePreview` to build a minified APK in
+`build/outputs/apk/preview/`. The preview uses the local debug signing key
+and a separate application ID ending in `.preview`. Select
+**Unexpected Keyboard · Preview** in Android's keyboard settings. The installed
+keyboard keeps its settings, pinned clips and personal dictionary. The preview
+does not query the release updater. To update a preview in place, build it with
+the same keystore as the previous preview.
 
 ## Debugging on your phone
 

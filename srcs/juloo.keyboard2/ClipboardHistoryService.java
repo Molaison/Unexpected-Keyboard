@@ -7,6 +7,7 @@ import android.os.Build.VERSION;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 
 public final class ClipboardHistoryService
@@ -35,7 +36,7 @@ public final class ClipboardHistoryService
     if (_service == null)
       return;
     if (e)
-      _service.add_current_clip();
+      _service.capture_current_clip();
     else
       _service.clear_history();
   }
@@ -43,8 +44,26 @@ public final class ClipboardHistoryService
   /** Send the given string to the editor. */
   public static void paste(String clip)
   {
+    if (_service != null) _service.dismiss_suggestion();
     if (_paste_callback != null)
       _paste_callback.paste_from_clipboard_pane(clip);
+  }
+
+  /** A terminal can interpret line breaks, tabs and escape sequences as input. */
+  public static boolean needs_terminal_preview(String text)
+  {
+    if (text == null) return false;
+    for (int i = 0; i < text.length(); i++)
+    {
+      char c = text.charAt(i);
+      if (Character.isISOControl(c) || c == '\u2028' || c == '\u2029') return true;
+    }
+    return false;
+  }
+
+  public void copy_to_system(String text)
+  {
+    _cm.setPrimaryClip(ClipData.newPlainText("", text));
   }
 
   /** The maximum size limits the amount of user data stored in memory but also
@@ -56,8 +75,10 @@ public final class ClipboardHistoryService
   static ClipboardPasteCallback _paste_callback = null;
 
   ClipboardManager _cm;
+  private long lastCopy, dismissedCopy;
   List<HistoryEntry> _history;
-  OnClipboardHistoryChange _listener = null;
+  private final CopyOnWriteArraySet<OnClipboardHistoryChange> _listeners =
+      new CopyOnWriteArraySet<>();
 
   ClipboardHistoryService(Context ctx)
   {
@@ -87,8 +108,7 @@ public final class ClipboardHistoryService
   {
     for (Iterator<HistoryEntry> it = _history.iterator(); it.hasNext();)
       if (it.next().content.equals(clip)) it.remove();
-    if (_listener != null)
-      _listener.on_clipboard_history_change();
+    notify_changed();
   }
 
   /** Add clipboard entries to the history, skipping duplicates and
@@ -98,8 +118,7 @@ public final class ClipboardHistoryService
     if (!Config.globalConfig().clipboard_history_enabled)
       return;
     add_bounded(clip);
-    if (_listener != null)
-      _listener.on_clipboard_history_change();
+    notify_changed();
   }
 
   private void add_bounded(String clip)
@@ -131,7 +150,7 @@ public final class ClipboardHistoryService
   {
     // Explicit Undo may restore a clip even with automatic capture disabled.
     add_bounded(text);
-    if (_listener != null) _listener.on_clipboard_history_change();
+    notify_changed();
   }
 
   private void clear_current()
@@ -145,8 +164,6 @@ public final class ClipboardHistoryService
   }
 
   public void clear_history_and_current() { clear_current(); clear_history(); }
-
-  public void capture_current_clip() { add_current_clip(); }
 
   private ClipData readable_clip()
   {
@@ -169,36 +186,58 @@ public final class ClipboardHistoryService
     return text == null || text.length() == 0 || text.length() > 65536 ? null : text.toString();
   }
 
+  /** A short-lived toolbar suggestion, independent of clipboard history.
+      Never retain a second copy of the text when the keyboard is hidden. */
+  public long suggestion_remaining_ms()
+  {
+    if (VERSION.SDK_INT >= 26)
+    {
+      android.content.ClipDescription description = _cm.getPrimaryClipDescription();
+      if (description == null) return 0;
+      lastCopy = description.getTimestamp();
+    }
+    if (lastCopy <= dismissedCopy) return 0;
+    return Math.max(0, lastCopy + 60000L - System.currentTimeMillis());
+  }
+
+  public void dismiss_suggestion() { dismissedCopy = lastCopy; }
+
   public void remove_on_clipboard_history_change(OnClipboardHistoryChange listener)
-  { if (_listener == listener) _listener = null; }
+  { _listeners.remove(listener); }
 
   public synchronized void clear_history()
   {
     _history.clear();
-    if (_listener != null)
-      _listener.on_clipboard_history_change();
+    notify_changed();
   }
 
-  public void set_on_clipboard_history_change(OnClipboardHistoryChange l) { _listener = l; }
+  public void set_on_clipboard_history_change(OnClipboardHistoryChange l) { _listeners.add(l); }
+
+  private void notify_changed()
+  {
+    for (OnClipboardHistoryChange listener : _listeners)
+      listener.on_clipboard_history_change();
+  }
 
   public static interface OnClipboardHistoryChange
   {
     public void on_clipboard_history_change();
   }
 
-  /** Add what is currently in the system clipboard into the history. */
-  void add_current_clip()
+  /** Refresh the pane and quick paste once, including when a clip was cleared
+      or marked sensitive. Only record text when the user opted in. */
+  public synchronized void capture_current_clip()
   {
-    ClipData clip = readable_clip();
-    if (clip == null)
-      return;
-    int count = clip.getItemCount();
-    for (int i = 0; i < count; i++)
+    ClipData clip = Config.globalConfig().clipboard_history_enabled ? readable_clip() : null;
+    if (clip != null)
     {
-      CharSequence text = clip.getItemAt(i).getText();
-      if (text != null)
-        add_clip(text.toString());
+      for (int i = clip.getItemCount() - 1; i >= 0; i--)
+      {
+        CharSequence text = clip.getItemAt(i).getText();
+        if (text != null) add_bounded(text.toString());
+      }
     }
+    notify_changed();
   }
 
   int get_history_ttl_minutes() {
@@ -212,8 +251,8 @@ public final class ClipboardHistoryService
     @Override
     public void onPrimaryClipChanged()
     {
-      add_current_clip();
-      if (_listener != null) _listener.on_clipboard_history_change();
+      lastCopy = System.currentTimeMillis();
+      capture_current_clip();
     }
   }
 

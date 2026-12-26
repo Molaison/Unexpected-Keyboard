@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="clip_recent">Recent</string>
+  <string name="clip_pinned">Pinned</string>
+  <string name="clip_repeat">Multi</string>
+  <string name="clip_repeat_description">Paste multiple clips</string>
+  <string name="clip_repeat_on">Stay open after pasting</string>
+  <string name="clip_repeat_off">Return to typing after pasting</string>
+  <string name="clip_record_off">History is off</string>
+  <string name="clip_record_enable">Enable history</string>
+  <string name="clip_empty_recent">No recent clips</string>
+  <string name="clip_empty_recent_tip">Copy text in an app to paste it here.</string>
+  <string name="clip_empty_pinned">No pinned clips</string>
+  <string name="clip_empty_pinned_tip">Tap the pin on a clip to save it on this device.</string>
+  <string name="clip_removed">Unpinned</string>
+  <string name="clip_saved">Pinned on this device</string>
+  <string name="clip_copied">Copied</string>
+  <string name="clip_preview_label">Preview %1$s</string>
+  <string name="clip_paste_line">Paste line %1$d, %2$s</string>
+  <string name="clip_line_title">Tap a line to paste</string>
+  <string name="clip_line_hint">Tap any line to paste it separately.</string>
+  <string name="clip_terminal_preview">Terminal preview</string>
+  <string name="clip_terminal_hint">Pasting as copied may run commands.</string>
+  <string name="clip_no_return">Without newline</string>
+  <string name="clip_no_controls">Strip controls</string>
+  <string name="clip_paste_raw">Paste as is</string>
+  <string name="clip_paste_all">Paste all</string>
+  <string name="clip_history_info">Recent clips stay in memory on this device. Pinned clips are saved separately. Clips marked sensitive by the source app are excluded.</string>
+</resources>

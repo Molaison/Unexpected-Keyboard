@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Common line editing chords replace the ordinary strip on the F-key layer.
+     Use key events so the foreground terminal application handles each chord. -->
+<row height="0.79">
+  <key role="action" c="Ctrl+C:ctrl,c" ne="^A:ctrl,a"/>
+  <key role="action" c="Ctrl+D:ctrl,d" ne="^E:ctrl,e"/>
+  <key role="action" c="Ctrl+Z:ctrl,z" ne="^X:ctrl,x"/>
+  <key role="action" c="Ctrl+L:ctrl,l" ne="^K:ctrl,k"/>
+  <key role="action" c="Ctrl+R:ctrl,r" ne="^P:ctrl,p"/>
+  <key role="action" c="Ctrl+U:ctrl,u" ne="^W:ctrl,w"/>
+</row>

@@ -178,6 +178,7 @@ Value                  | Meaning
 `config`               | Gear icon; opens Unexpected Keyboard settings.
 `switch_text`          | Switch to the text layer (main layer).
 `switch_numeric`       | Switch to the numeric layer.
+`switch_symbols`       | Open the symbol panel. In a terminal it starts on the code tab.
 `switch_emoji`         | Switch to the emoji layer.
 `switch_back_emoji`    | Switch to the text layer from the emoji layer.
 `switch_forward`       | Change the keyboard layout, as long as Unexpected Keyboard has multiple keyboard layouts enabled in the settings.

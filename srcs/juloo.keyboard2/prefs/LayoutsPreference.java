@@ -2,17 +2,18 @@ package juloo.keyboard2.prefs;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.ListView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import juloo.keyboard2.*;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -145,35 +146,55 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
   @Override
   ListGroupPreference.Serializer<Layout> get_serializer() { return SERIALIZER; }
 
-  void select_dialog(final SelectionCallback callback)
+  void select_dialog(SelectionCallback<Layout> callback, Layout current)
   {
-    ArrayAdapter layouts = new ArrayAdapter(getContext(), android.R.layout.simple_list_item_1, _layout_display_names);
-    new AlertDialog.Builder(getContext())
-      .setView(View.inflate(getContext(), R.layout.dialog_edit_text, null))
-      .setAdapter(layouts, new DialogInterface.OnClickListener(){
-        public void onClick(DialogInterface _dialog, int which)
-        {
-          String name = get_layout_names(getContext().getResources()).get(which);
-          switch (name)
-          {
-            case "system":
-              callback.select(new SystemLayout());
-              break;
-            case "custom":
-              select_custom(callback, read_initial_custom_layout());
-              break;
-            default:
-              callback.select(new NamedLayout(name));
-              break;
-          }
-        }
-      })
-      .show();
+    Context ctx = getContext();
+    List<String> ids = get_layout_names(ctx.getResources());
+    String currentId = current instanceof NamedLayout ? ((NamedLayout)current).name
+        : current instanceof SystemLayout ? "system" : null;
+    View content = View.inflate(ctx, R.layout.settings_picker, null);
+    SettingsSearch search = content.findViewById(R.id.settings_search);
+    ListView list = content.findViewById(R.id.settings_results);
+    ArrayList<String> visibleIds = new ArrayList<>();
+    ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_list_item_single_choice);
+    list.setEmptyView(content.findViewById(R.id.settings_empty));
+    list.setAdapter(adapter);
+    search.bind(R.string.settings_layout_search, query -> {
+      adapter.setNotifyOnChange(false);
+      adapter.clear();
+      visibleIds.clear();
+      list.clearChoices();
+      for (int i = 0; i < ids.size(); i++)
+      {
+        String name = ids.get(i);
+        String label = _layout_display_names[i];
+        if (!name.contains(query) && !label.toLowerCase(Locale.ROOT).contains(query)) continue;
+        visibleIds.add(name);
+        adapter.add(label);
+      }
+      adapter.notifyDataSetChanged();
+      int active = visibleIds.indexOf(currentId);
+      if (active >= 0) list.setItemChecked(active, true);
+      list.setSelection(Math.max(0, active - 1));
+    });
+    AlertDialog dialog = new AlertDialog.Builder(ctx)
+        .setView(content).setNegativeButton(android.R.string.cancel, null).create();
+    list.setOnItemClickListener((parent, row, position, id) -> {
+      String name = visibleIds.get(position);
+      dialog.dismiss();
+      switch (name)
+      {
+        case "system": callback.select(new SystemLayout()); break;
+        case "custom": select_custom(callback, read_initial_custom_layout()); break;
+        default: callback.select(new NamedLayout(name));
+      }
+    });
+    dialog.show();
   }
 
   /** Dialog for specifying a custom layout. [initial_text] is the layout
       description when modifying a layout. */
-  void select_custom(final SelectionCallback callback, String initial_text)
+  void select_custom(final SelectionCallback<Layout> callback, String initial_text)
   {
     boolean allow_remove = callback.allow_remove() && _values.size() > 1;
     CustomLayoutEditDialog.show(getContext(), initial_text, allow_remove,
@@ -204,12 +225,12 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
 
   /** Called when modifying a layout. Custom layouts behave differently. */
   @Override
-  void select(final SelectionCallback callback, Layout prev_layout)
+  void select(final SelectionCallback<Layout> callback, Layout prev_layout)
   {
     if (prev_layout != null && prev_layout instanceof CustomLayout)
       select_custom(callback, ((CustomLayout)prev_layout).xml);
     else
-      select_dialog(callback);
+      select_dialog(callback, prev_layout);
   }
 
   /** The initial text for the custom layout entry box. The qwerty_us layout is

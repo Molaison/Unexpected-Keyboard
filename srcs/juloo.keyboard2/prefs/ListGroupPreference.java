@@ -6,7 +6,6 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.List;
 import juloo.keyboard2.*;
@@ -201,39 +200,31 @@ public abstract class ListGroupPreference<E> extends PreferenceGroup
       setTitle(label_of_value(value, index));
       if (should_allow_remove_item(value))
         setWidgetLayoutResource(R.layout.pref_listgroup_item_widget);
+      else
+        setLayoutResource(R.layout.settings_choice);
     }
 
     @Override
-    protected View onCreateView(ViewGroup parent)
+    protected void onBindView(View v)
     {
-      View v = super.onCreateView(parent);
-      View remove_btn = v.findViewById(R.id.pref_listgroup_remove_btn);
-      if (remove_btn != null)
-        remove_btn.setOnClickListener(new View.OnClickListener() {
-          @Override
-          public void onClick(View _v)
-          {
-            remove_item(_index);
-          }
-        });
-      v.setOnClickListener(new View.OnClickListener() {
-        @Override
-        public void onClick(View _v)
+      super.onBindView(v);
+      View remove = v.findViewById(R.id.pref_listgroup_remove_btn);
+      if (remove != null)
+      {
+        remove.setContentDescription(getContext().getString(R.string.settings_remove_item, getTitle()));
+        remove.setOnClickListener(button -> remove_item(_index));
+      }
+      // Rebind actions along with the label when rows are reused after removal.
+      v.setBackgroundResource(R.drawable.settings_touch);
+      v.setOnClickListener(row -> select(new SelectionCallback<E>() {
+        public void select(E value)
         {
-          select(new SelectionCallback<E>() {
-            public void select(E value)
-            {
-              if (value == null)
-                remove_item(_index);
-              else
-                change_item(_index, value);
-            }
-
-            public boolean allow_remove() { return true; }
-          }, _value);
+          if (value == null) remove_item(_index);
+          else change_item(_index, value);
         }
-      });
-      return v;
+
+        public boolean allow_remove() { return true; }
+      }, _value));
     }
   }
 

@@ -35,7 +35,7 @@ public final class Autocapitalisation
   {
     _ic = ic;
     EditorConfig ec = config.editor_config;
-    if (!config.autocapitalisation || ec.caps_mode == 0)
+    if (ec.terminal || !config.autocapitalisation || ec.caps_mode == 0)
     {
       _enabled = false;
       return;
@@ -110,7 +110,7 @@ public final class Autocapitalisation
   {
     if (new_cursor == _cursor) // Just typing
       return;
-    if (new_cursor == 0 && _ic != null)
+    if (_enabled && new_cursor == 0 && _ic != null)
     {
       // Detect whether the input box has been cleared
       CharSequence t = _ic.getTextAfterCursor(1, 0);

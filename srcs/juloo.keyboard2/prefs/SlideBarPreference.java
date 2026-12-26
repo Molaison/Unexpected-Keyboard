@@ -2,130 +2,97 @@ package juloo.keyboard2.prefs;
 
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.preference.DialogPreference;
+import android.preference.Preference;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.SeekBar;
+import android.widget.TextView;
+import juloo.keyboard2.R;
 
-/*
- ** SideBarPreference
- ** -
- ** Open a dialog showing a seekbar
- ** -
- ** xml attrs:
- **   android:defaultValue  Default value (float)
- **   min                   min value (float)
- **   max                   max value (float)
- ** -
- ** Summary field allow to show the current value using %f or %s flag
- */
-public class SlideBarPreference extends DialogPreference
-  implements SeekBar.OnSeekBarChangeListener
+/** Inline value adjustment. Keep integer and float settings in their original storage types. */
+public class SlideBarPreference extends Preference
 {
-  private static final int STEPS = 100;
-
-  private LinearLayout _layout;
-  private TextView _textView;
-  private SeekBar _seekBar;
-
-  private float _min;
-  private float _max;
-  private float _value;
-
-  private String _initialSummary;
+  private final int scale;
+  private final int min;
+  private final int max;
+  private final String format;
+  private int value;
 
   public SlideBarPreference(Context context, AttributeSet attrs)
   {
+    this(context, attrs, 100);
+  }
+
+  protected SlideBarPreference(Context context, AttributeSet attrs, int scale)
+  {
     super(context, attrs);
-    _initialSummary = getSummary().toString();
-    _textView = new TextView(context);
-    _textView.setPadding(48, 40, 48, 40);
-    _seekBar = new SeekBar(context);
-    _seekBar.setOnSeekBarChangeListener(this);
-    _seekBar.setMax(STEPS);
-    _min = float_of_string(attrs.getAttributeValue(null, "min"));
-    _value = _min;
-    _max = Math.max(1f, float_of_string(attrs.getAttributeValue(null, "max")));
-    _layout = new LinearLayout(getContext());
-    _layout.setOrientation(LinearLayout.VERTICAL);
-    _layout.addView(_textView);
-    _layout.addView(_seekBar);
+    this.scale = scale;
+    // XML stores whole numbers as TYPE_INT even for float-valued sliders.
+    min = Math.round(Float.parseFloat(attrs.getAttributeValue(null, "min")) * scale);
+    max = Math.round(Float.parseFloat(attrs.getAttributeValue(null, "max")) * scale);
+    format = getSummary().toString();
+    setLayoutResource(R.layout.settings_slider);
+    setSelectable(false);
   }
 
-  @Override
-  public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser)
+  @Override protected Object onGetDefaultValue(TypedArray a, int index)
   {
-    _value = Math.round(progress * (_max - _min)) / (float)STEPS + _min;
-    updateText();
+    return a.getFloat(index, 0f);
   }
 
-  @Override
-  public void onStartTrackingTouch(SeekBar seekBar)
+  @Override protected void onSetInitialValue(boolean restore, Object defaultValue)
   {
-  }
-
-  @Override
-  public void onStopTrackingTouch(SeekBar seekBar)
-  {
-  }
-
-  @Override
-  protected void onSetInitialValue(boolean restorePersistedValue, Object defaultValue)
-  {
-    if (restorePersistedValue)
-    {
-      _value = getPersistedFloat(_min);
-    }
+    if (restore)
+      value = scale == 1 ? getPersistedInt(min) : Math.round(getPersistedFloat(0f) * scale);
     else
-    {
-      _value = (Float)defaultValue;
-      persistFloat(_value);
-    }
-    _seekBar.setProgress((int)((_value - _min) * STEPS / (_max - _min)));
-    updateText();
+      save(Math.round((Float)defaultValue * scale));
   }
 
-  @Override
-  protected Object onGetDefaultValue(TypedArray a, int index)
+  private void save(int raw)
   {
-    return (a.getFloat(index, _min));
+    value = raw;
+    if (scale == 1) persistInt(raw);
+    else persistFloat((float)raw / scale);
   }
 
-  @Override
-  protected void onDialogClosed(boolean positiveResult)
+  @Override protected void onBindView(View row)
   {
-    if (positiveResult)
-      persistFloat(_value);
-    else
-      _seekBar.setProgress((int)((getPersistedFloat(_min) - _min) * STEPS / (_max - _min)));
+    super.onBindView(row);
+    SeekBar slider = row.findViewById(R.id.settings_slider);
+    TextView label = row.findViewById(R.id.settings_value);
+    View less = row.findViewById(R.id.settings_decrease);
+    View more = row.findViewById(R.id.settings_increase);
+    slider.setOnSeekBarChangeListener(null);
+    slider.setContentDescription(getTitle());
+    slider.setMax(max - min);
+    slider.setProgress(value - min);
+    slider.setAlpha(isEnabled() ? 1f : .4f);
+    less.setContentDescription(getContext().getString(R.string.settings_decrease, getTitle()));
+    more.setContentDescription(getContext().getString(R.string.settings_increase, getTitle()));
+    less.setOnClickListener(v -> { slider.incrementProgressBy(-1); save(slider.getProgress() + min); });
+    more.setOnClickListener(v -> { slider.incrementProgressBy(1); save(slider.getProgress() + min); });
 
-    updateText();
-  }
+    SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
+      boolean sliding;
 
-  protected View onCreateDialogView()
-  {
-    ViewGroup parent = (ViewGroup)_layout.getParent();
+      @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser)
+      {
+        int raw = progress + min;
+        label.setText(scale == 1 ? String.format(format, raw) : String.format(format, (float)raw / scale));
+        less.setEnabled(isEnabled() && raw > min);
+        more.setEnabled(isEnabled() && raw < max);
+        if (fromUser && !sliding) save(raw);
+      }
 
-    if (parent != null)
-      parent.removeView(_layout);
-    return (_layout);
-  }
-
-  private void updateText()
-  {
-    String f = String.format(_initialSummary, _value);
-
-    _textView.setText(f);
-    setSummary(f);
-  }
-
-  private static float float_of_string(String str)
-  {
-    if (str == null)
-      return (0f);
-    return (Float.parseFloat(str));
+      // Committing on release keeps the active keyboard from resizing under the finger.
+      @Override public void onStartTrackingTouch(SeekBar bar) { sliding = true; }
+      @Override public void onStopTrackingTouch(SeekBar bar)
+      {
+        sliding = false;
+        save(bar.getProgress() + min);
+      }
+    };
+    slider.setOnSeekBarChangeListener(listener);
+    listener.onProgressChanged(slider, slider.getProgress(), false);
   }
 }

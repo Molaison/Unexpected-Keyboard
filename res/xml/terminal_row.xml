@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Part of the key canvas so held modifiers, repeats and swipes work across rows. -->
+<row height="0.79">
+  <key role="action" c="esc" ne="insert"/>
+  <key role="action" c="tab" ne="⇧Tab:shift,tab"/>
+  <key role="action" c="alt" ne="meta"/>
+  <key c="-" ne="_"/>
+  <key c="/" ne="|"/>
+  <key role="action" c="left" ne="home"/>
+  <key role="action" c="up" ne="page_up"/>
+  <key role="action" c="down" ne="page_down"/>
+  <key role="action" c="right" ne="end"/>
+</row>

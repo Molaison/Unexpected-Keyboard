@@ -9,7 +9,9 @@ import android.preference.PreferenceCategory;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import juloo.keyboard2.*;
@@ -132,6 +134,7 @@ public class ExtraKeysPreference extends PreferenceCategory
   {
     switch (name)
     {
+      case "alt":
       case "voice_typing":
       case "change_method":
       case "switch_clipboard":
@@ -361,7 +364,7 @@ public class ExtraKeysPreference extends PreferenceCategory
     return ks;
   }
 
-  boolean _attached = false; /** Whether it has already been attached. */
+  private final ArrayList<ExtraKeyCheckBoxPreference> rows = new ArrayList<>();
 
   public ExtraKeysPreference(Context context, AttributeSet attrs)
   {
@@ -369,15 +372,16 @@ public class ExtraKeysPreference extends PreferenceCategory
     setOrderingAsAdded(true);
   }
 
-  @Override
-  protected void onAttachedToActivity()
+  /** Build these rows only when opening the extra keys page, never on IME setup. */
+  public void filter(String query)
   {
-    if (_attached)
-      return;
-    _attached = true;
-    for (String key_name : extra_keys)
-      addPreference(new ExtraKeyCheckBoxPreference(getContext(), key_name,
-            default_checked(key_name)));
+    if (rows.isEmpty())
+      for (String name : extra_keys)
+        rows.add(new ExtraKeyCheckBoxPreference(getContext(), name, default_checked(name)));
+    removeAll();
+    for (ExtraKeyCheckBoxPreference row : rows)
+      if (row.searchText.contains(query)) addPreference(row);
+    setTitle(getPreferenceCount() == 0 ? R.string.settings_no_results : R.string.pref_extra_keys_internal);
   }
 
   public static String pref_key_of_key_name(String key_name)
@@ -387,6 +391,8 @@ public class ExtraKeysPreference extends PreferenceCategory
 
   static class ExtraKeyCheckBoxPreference extends CheckBoxPreference
   {
+    final String searchText;
+
     public ExtraKeyCheckBoxPreference(Context ctx, String key_name,
         boolean default_checked)
     {
@@ -394,8 +400,8 @@ public class ExtraKeysPreference extends PreferenceCategory
       KeyValue kv = KeyValue.getKeyByName(key_name);
       String title = key_title(key_name, kv);
       String descr = key_description(ctx.getResources(), key_name);
-      if (descr != null)
-        title += " (" + descr + ")";
+      searchText = (key_name + " " + title + " " + (descr == null ? "" : descr)).toLowerCase(Locale.ROOT);
+      if (descr != null) setSummary(descr);
       setKey(pref_key_of_key_name(key_name));
       setDefaultValue(default_checked);
       setTitle(title);
@@ -409,6 +415,8 @@ public class ExtraKeysPreference extends PreferenceCategory
       super.onBindView(view);
       TextView title = (TextView)view.findViewById(android.R.id.title);
       title.setTypeface(Theme.getKeyFont(getContext()));
+      TextView summary = view.findViewById(android.R.id.summary);
+      summary.setTypeface(Theme.getKeyFont(getContext()));
     }
   }
 }

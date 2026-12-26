@@ -16,4 +16,22 @@
     <item>Symbols</item>
     <item>Flags</item>
   </string-array>
+  <string name="symbol_panel">Symbols</string>
+  <string name="symbol_recent_category">Recent symbols</string>
+  <string name="symbol_recent_empty_title">No recent symbols</string>
+  <string name="symbol_recent_empty_description">Your most recent symbols will appear here.</string>
+  <string name="symbol_browse">Browse symbols</string>
+  <string name="symbol_keep_open">Keep the symbol panel open</string>
+  <string name="symbol_return_after">Return to typing after inserting a symbol</string>
+  <string name="symbol_pair_label">Insert %1$s and place the cursor inside</string>
+  <string name="emoji_panel">Emoji</string>
+  <string name="emoji_back_to_groups">Back to emoji categories</string>
+  <string name="emoji_variants">Choose a skin tone</string>
+  <string-array name="symbol_category_names">
+    <item>中文</item>
+    <item>EN</item>
+    <item>Code</item>
+    <item>Pairs</item>
+    <item>Math</item>
+  </string-array>
 </resources>

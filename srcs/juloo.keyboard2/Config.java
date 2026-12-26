@@ -42,6 +42,11 @@ public final class Config
   public boolean inverse_numpad = false;
   public boolean add_number_row;
   public boolean number_row_symbols;
+  public boolean clipboard_suggestion;
+  public boolean space_voice;
+  public boolean key_preview;
+  public String swipe_hints;
+  public String terminal_toolbar;
   public float swipe_dist_px;
   public float slide_step_px;
   public boolean suggestions_enabled;
@@ -148,6 +153,11 @@ public final class Config
     String number_row = _prefs.getString("number_row", "no_number_row");
     add_number_row = !number_row.equals("no_number_row");
     number_row_symbols = number_row.equals("symbols");
+    clipboard_suggestion = _prefs.getBoolean("clipboard_suggestion", true);
+    space_voice = _prefs.getBoolean("space_voice", true);
+    key_preview = _prefs.getBoolean("key_preview", true);
+    swipe_hints = _prefs.getString("swipe_hints", "auto");
+    terminal_toolbar = _prefs.getString("terminal_toolbar", "auto");
     suggestions_enabled = _prefs.getBoolean("suggestions", true);
     suggestions_add_space = _prefs.getBoolean("suggestions_add_space", false);
     // The baseline for the swipe distance correspond to approximately the

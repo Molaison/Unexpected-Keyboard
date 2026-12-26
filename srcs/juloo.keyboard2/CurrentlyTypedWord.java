@@ -60,12 +60,16 @@ public final class CurrentlyTypedWord
   public void started(Config conf, InputConnection ic)
   {
     _ic = ic;
-    _enabled = true;
     EditorConfig e = conf.editor_config;
-    _has_selection = e.initial_sel_start != e.initial_sel_end;
+    // Shell arrows and modifier chords do not edit an Android word. Avoid a
+    // delayed query to the terminal after each key event, including repeats.
+    _refresh_pending = false;
+    _enabled = !e.terminal;
+    _has_selection = _enabled && e.initial_sel_start != e.initial_sel_end;
     _cursor = e.initial_sel_start;
     _w_cursor = 0;
-    if (!_has_selection)
+    _w.setLength(0);
+    if (_enabled && !_has_selection)
     {
       set_current_word(e.initial_text_before_cursor);
       _w_cursor = (e.initial_text_after_cursor == null) ? 0 :

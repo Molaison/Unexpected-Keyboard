@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat punctuation stays on tap. The two left keys carry Ctrl, Fn and Alt
+     on swipes. Showing the terminal strip restores the direct modifiers. -->
+<row height="0.95">
+  <key width="1.32" role="action" c="switch_symbols" ne="ctrl" nw="loc meta" sw="loc switch_clipboard" se="switch_emoji"/>
+  <key width="1.16" role="action" c="switch_numeric" nw="loc alt" ne="fn" sw="loc compose" se="config"/>
+  <key width="1.00" c="，" n="？" sw="！" se="、"/>
+  <key width="2.98" role="space_bar" c="space" w="cursor_left" e="cursor_right" n="switch_forward" s="switch_backward" ne="voice_typing"/>
+  <key width="1.00" c="。" n="up" e="right" w="left" s="down" nw="loc home" ne="loc page_up" sw="loc end" se="loc page_down"/>
+  <key width="1.12" c="switch_pinyin" ne="loc change_method" nw="switch_pinyin_layout"/>
+  <key width="1.42" role="action" c="enter" ne="action"/>
+</row>

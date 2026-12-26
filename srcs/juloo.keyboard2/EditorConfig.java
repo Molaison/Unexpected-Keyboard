@@ -19,6 +19,11 @@ public final class EditorConfig
   public boolean selection_mode_enabled = true;
   /** Whether the numeric layout should be shown by default. */
   public boolean numeric_layout = false;
+  /** Raw terminals have no editable buffer on which to set a selection. */
+  public boolean terminal;
+  /** Suppress clipboard previews and learning for this focus session. */
+  public boolean private_input;
+  public boolean pinyin_available;
   /** Workaround some apps which answers to [getExtractedText] but do not react
       to [setSelection] while returning [true]. */
   public boolean should_move_cursor_force_fallback = false;
@@ -45,10 +50,18 @@ public final class EditorConfig
   public void refresh(EditorInfo info, Resources res)
   {
     int inputType = info.inputType & InputType.TYPE_MASK_CLASS;
+    int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
     int options = info.imeOptions;
-    /* Selection mode.
-       Editors with [TYPE_NULL] are for example Termux and Emacs. */
-    selection_mode_enabled = inputType != InputType.TYPE_NULL;
+    pinyin_available = juloo.keyboard2.pinyin.PinyinInput.permitsChinese(info.inputType);
+    terminal = inputType == InputType.TYPE_NULL || "com.termux".equals(info.packageName)
+        && inputType == InputType.TYPE_CLASS_TEXT
+        && (info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+    private_input = (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+        || (inputType == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        || (inputType == InputType.TYPE_CLASS_TEXT && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+            || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD));
+    selection_mode_enabled = !terminal;
     enter_key_replacement = null;
     /* Action key. Looks at [info.actionLabel] first. */
     if (info.actionLabel != null)
@@ -86,11 +99,11 @@ public final class EditorConfig
         break;
     }
     /* setSelection fallback */
-    should_move_cursor_force_fallback = _should_move_cursor_force_fallback(info);
+    should_move_cursor_force_fallback = terminal || _should_move_cursor_force_fallback(info);
     /* Autocapitalisation */
     caps_mode = info.inputType & TextUtils.CAP_MODE_SENTENCES;
-    caps_initially_enabled = (info.initialCapsMode != 0);
-    caps_initially_updated = caps_should_update_state(info);
+    caps_initially_enabled = !terminal && (info.initialCapsMode != 0);
+    caps_initially_updated = !terminal && caps_should_update_state(info);
     /* CurrentlyTypedWord */
     if (VERSION.SDK_INT >= 30)
     {
@@ -100,7 +113,7 @@ public final class EditorConfig
     initial_sel_start = info.initialSelStart;
     initial_sel_end = info.initialSelEnd;
     /* Suggestions */
-    should_show_candidates_view = CandidatesView.should_show(info);
+    should_show_candidates_view = !terminal && CandidatesView.should_show(info);
   }
 
   String actionLabel_of_imeAction(int action, Resources res)

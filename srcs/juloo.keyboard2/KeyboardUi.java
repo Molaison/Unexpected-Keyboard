@@ -5,9 +5,12 @@ import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 /** Shared, theme-aware styling for the candidate and clipboard surfaces. */
@@ -24,9 +27,9 @@ public final class KeyboardUi
       R.attr.colorKeyboard, R.attr.colorKey, R.attr.colorKeyAction,
       R.attr.colorLabel, R.attr.colorSubLabel, R.attr.colorLabelActivated,
       R.attr.colorKeyActivated, R.attr.clipboard_divider_color,
-      android.R.attr.isLightTheme });
+      android.R.attr.isLightTheme, R.attr.colorToolSurface });
     background = a.getColor(0, 0xfff0f0f3);
-    surface = a.getColor(1, 0xffffffff);
+    surface = a.getColor(9, a.getColor(1, 0xffffffff));
     action = a.getColor(2, surface);
     text = a.getColor(3, 0xff1c2024);
     secondary = a.getColor(4, text);
@@ -43,6 +46,45 @@ public final class KeyboardUi
   }
 
   public int dp(float n) { return Math.round(n * context.getResources().getDisplayMetrics().density); }
+
+  public Drawable icon(int id, int color, int size)
+  {
+    Drawable drawable = context.getDrawable(id).mutate();
+    drawable.setTint(color);
+    drawable.setBounds(0, 0, dp(size), dp(size));
+    return drawable;
+  }
+
+  /** The whole cell is touchable, including the space around the round icon. */
+  public FrameLayout tool(int drawable, int description, Runnable action)
+  {
+    return tool(drawable, context.getString(description), action);
+  }
+
+  public FrameLayout tool(int drawable, CharSequence description, Runnable action)
+  {
+    FrameLayout hit = new FrameLayout(context);
+    ImageView glyph = new ImageView(context);
+    glyph.setDuplicateParentStateEnabled(true);
+    glyph.setImageDrawable(context.getDrawable(drawable));
+    glyph.setImageTintList(new ColorStateList(new int[][] {
+      new int[] { android.R.attr.state_pressed },
+      new int[] { android.R.attr.state_selected }, new int[0] },
+      new int[] { accent, onAccent, secondary }));
+    int padding = dp(5);
+    glyph.setPadding(padding, padding, padding, padding);
+    StateListDrawable circle = new StateListDrawable();
+    circle.addState(new int[] { android.R.attr.state_pressed }, round(pressed, 20));
+    circle.addState(new int[] { android.R.attr.state_selected }, round(accentFill, 20));
+    circle.addState(new int[0], round(surface, 20));
+    glyph.setBackground(circle);
+    hit.addView(glyph, new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER));
+    hit.setFocusable(false);
+    hit.setContentDescription(description);
+    if (android.os.Build.VERSION.SDK_INT >= 26) hit.setTooltipText(description);
+    hit.setOnClickListener(v -> action.run());
+    return hit;
+  }
 
   public GradientDrawable round(int color, float radius)
   {

@@ -1,49 +1,60 @@
-# UI redesign evidence
+# 键盘与终端操作指南
 
-Base revision: `9739ea80a9116acced9fc5270182c297e5a70f81`.
+在应用首页跟着两步提示启用输入法。已经启用的用户可以直接点试打框。点工具栏中的 `>_` 显示控制键，按 Ctrl 再按 C，框下方会显示收到的组合键。
 
-## Design decision
+如果你在试用预览包，请在 Android 的输入法列表里选择 **Unexpected Keyboard · Preview**。它和原版可以同时安装，两边的设置、固定片段和用户词库彼此独立。预览版不检查正式版更新。开发时可用 `./gradlew assemblePreview` 构建这个版本。
 
-Keep the native Android implementation and the keyboard's corner-swipe symbols.
-The user's primary tasks are enabling the keyboard, typing Chinese or English,
-choosing 26-key or 9-key input, reusing clipboard text, and adjusting the keyboard.
-Use a state-aware setup page, a task-based settings index, and contextual keyboard
-tools. Keep the keyboard origin stable during composition. Preserve stored
-preferences, pinned snippets, voice input, editor-specific behavior, and all
-existing layouts.
-
-The visual reference is Doubao IME: neutral deck, clear letter/modifier distinction,
-restrained blue actions. Map light and dark colors separately through semantic
-tokens; keep 48dp tool targets and a compact 14/16/20sp text hierarchy. The dense
-corner labels on the typing surface remain because they convey working gestures.
-
-## References inspected
-
-| Product | Primary source | Applied principle |
+| 全拼 | 九宫格 | 自定义工具栏 |
 | --- | --- | --- |
-| Doubao IME | [Official Android screenshots](https://play.google.com/store/apps/details?hl=zh-CN&id=com.bytedance.android.doubaoime) | Quiet neutral keys; action color carries meaning; contextual tools |
-| Gboard | [Official screenshots](https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin&hl=en), [customization help](https://support.google.com/gboard/answer/6102154?hl=en) | Predictable return to typing; contextual controls; explicit settings routes |
-| Microsoft SwiftKey | [Official setup and settings guide](https://support.microsoft.com/en-us/swiftkey-keyboard/how-to-set-up-microsoft-swiftkey-keyboard) | Task-based settings groups; frequent tools separate from full customization |
-| Radix Colors | [Scale roles](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) | Semantic surface, border, text and action roles in both modes |
+| ![输入 shijie 后的候选词](screens/pinyin.png) | ![深色模式下输入 64426](screens/nine.png) | ![在工具栏放入固定片段](screens/toolbar.png) |
 
-The full Doubao settings hierarchy was not independently available in official
-screenshots. The proposed settings groups are our inference from this codebase's
-features, not a claim that they reproduce Doubao's architecture.
+## 日常输入
 
-## Ownership
+| 想做的事 | 操作 |
+| --- | --- |
+| 切到九宫格 | 点工具栏的键盘图标，选「拼音 9 键」。九宫格右侧的「26」可以切回全拼。 |
+| 自定义工具栏 | 长按最左边的工具箱图标，点上方要换的位置，再点下方功能，最后点右上角的勾。选择已有的功能可以交换位置。 |
+| 切换中英 | 点回车旁的中英键。网址、邮箱和终端默认英文。 |
+| 找字 | 在候选词上左右滑动，或点右侧箭头展开多行。再点向上箭头即可收起。 |
+| 输入拼音原文 | 点正在输入的拼音，或按回车。空格默认选择首选字词。九键的「分词」可分隔音节。 |
+| 找到一个键的其他用途 | 中文聊天时按住字母查看放大的角标，向对应方向滑动并松开。例如从 E 向右上滑出 3。在「外观与显示 → 滑动角标」选择「全部显示」即可常驻角标，并按连发设置处理长按。 |
+| 移动光标 | 在空格上左右滑动。输入法会按滑动距离连续移动。 |
+| 选择、复制、剪切 | 点工具箱中的「文字编辑」。选中内容时，工具栏也会提供全选、剪切和复制。 |
+| 听写 | 点麦克风开始，点「完成」结束。也可以长按空格或麦克风说话，松开结束，按住上滑可取消。语音识别使用联网服务。 |
 
-Three `gpt-6.1-sol` agents separately researched references, audited user tasks,
-and inspected code. Implementation ownership: shared keyboard palette and emoji;
-launcher and settings; candidates and clipboard. The lead owns service integration,
-dictionary state handling, Android execution, acceptance, and the final decision.
+## 在 Termux 中
 
-## Validation protocol
+终端默认使用英文和扩展键行。临时改用中文不会更改下次打开聊天输入框时的语言。
+点工具栏的 `>_` 可以在当前输入框切换终端键行。要改变默认方式，请在设置里点「终端工具栏」。
+如果你已在 Termux 中启用附加按键，可以选「终端中显示 Ctrl 组合键」，让 Ctrl+C、Ctrl+D、Ctrl+Z、Ctrl+L、Ctrl+R 和 Ctrl+U 直接出现在字母上方。此时从 Fn 向左上滑仍可输入 Alt。
 
-Capture actual Android application windows and actual IME touch interactions.
-Keep viewport, density, theme, seeded text and input mode the same within each A/B
-pair. Screenshots of the test editor contain diagnostic fields; the keyboard below
-those fields is the installed production IME. Distinguish observed states from
-unverified external-service behavior. Retain a round only if task completion improves
-and its functional regressions are acceptable.
+- **Esc、Tab、Alt、短横线、斜杠和四个方向键**都可以直接点。向右上滑动方向键分别是 Home、PgUp、PgDn、End。Esc 右上是 Insert，Alt 右上是 Meta。
+- **Ctrl 和 Fn** 在底排。点修饰键后再点字母，或同时按住两个键。长按修饰键可以锁定，再点一次解除。长按 `>_` 打开 F1–F12、导航键和常用的 Ctrl 组合键。点 ABC 返回。
+- **路径和符号**可以点「符」连续输入，例如 `../`、`~/`、`&&` 和 `||`。成对符号会把光标移到中间。点锁形图标可切换是否连续输入。
+- **中文聊天布局**把逗号和句号放在空格两侧。从「符号」向右上滑出 Ctrl，从「123」向右上滑出 Fn、向左上滑出 Alt。点 `>_` 即可切回直接点按修饰键的布局。
 
-Round evidence and final verification are recorded below after execution.
+组合键的含义由前台程序决定。例如 Bash 中 Ctrl+C 可以中断命令，Ctrl+D 在空行可能退出当前会话。终端应用自己的附加键栏可与本键盘同时显示。
+
+| 常用控制键 | Ctrl 组合键 | 编程符号 |
+| --- | --- | --- |
+| ![用 Alt+B 将光标移到 def 前](screens/terminal.png) | ![配合 Termux 自带附加键使用的组合键行](screens/chords.png) | ![路径、运算符和成对符号](screens/symbols.png) |
+
+## 剪贴板
+
+复制后一分钟内，普通文本可从工具栏点按粘贴。点旁边的 × 或开始打字可收起建议。也可以长按剪贴板图标粘贴当前内容。
+
+点剪贴板图标查看「最近」和「固定」。点图钉保存常用内容，长按卡片预览全文或按行粘贴。普通粘贴后回到键盘。打开「连贴」可留在面板中，一边粘贴，一边补空格、移动光标或退格。
+
+常用的路径和命令可以放到「固定」中。点工具箱里的「固定片段」可直接打开，也可以把它放在工具栏上。原来的剪贴板图标仍然优先显示「最近」。
+
+Termux 可能把换行当成回车，把 Tab 当成补全。文字包含这些字符时，键盘会先显示预览。复制单条命令时可去掉末尾换行，复制多行时可只粘贴其中一行。选择「原样粘贴」时，终端可能立即执行命令。
+
+快捷建议和历史记录可以分别关闭。历史默认关闭，开启后暂存于内存，固定片段保存在本机。来源应用标记为敏感的剪贴板内容不会出现在建议和记录中。密码框不显示快捷建议和按键预览。
+
+| 连续粘贴 | 逐行预览 |
+| --- | --- |
+| ![固定命令并粘贴路径](screens/clipboard.png) | ![从多行命令中只选一行](screens/commands.png) |
+
+## 设计参考
+
+浅色、深色键盘和工具栏参考[豆包输入法官网](https://shurufa.doubao.com/)与[官方 Android 截图](https://play.google.com/store/apps/details?hl=zh-CN&id=com.bytedance.android.doubaoime)。界面使用本项目的原生 Android 视图和矢量图标，沿用 Unexpected Keyboard 的按键布局、滑动、组合键和自定义布局机制。显式选择的旧主题会保留。

@@ -1,54 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="settings_title">键盘设置</string>
+  <string name="settings_back">返回</string>
+  <string name="settings_input">键盘输入</string>
+  <string name="settings_tools">辅助输入</string>
   <string name="settings_languages">语言与布局</string>
-  <string name="settings_languages_summary">中文模式、九宫格、备用布局与符号</string>
   <string name="settings_start_chinese">默认使用中文</string>
-  <string name="settings_start_chinese_summary">在下一个文本框使用中文；邮箱、网址与密码框保持原有输入方式。</string>
-  <string name="settings_nine_key">使用九宫格拼音</string>
-  <string name="settings_nine_key_summary">下次中文输入使用九宫格，关闭后使用 26 键全拼。</string>
+  <string name="settings_start_chinese_summary">仅用于普通文本框，邮箱、网址和密码框仍可直接输入。</string>
+  <string name="settings_chinese_layout">拼音键盘</string>
+  <string name="settings_layout_26">26 键全拼</string>
+  <string name="settings_layout_9">九宫格拼音</string>
+  <string name="settings_layout_other">其他布局</string>
+  <string name="settings_layout_search">搜索键盘布局</string>
+  <string name="settings_key_search">搜索按键或符号</string>
+  <string name="settings_dictionary_search">搜索语言</string>
+  <string name="settings_no_results">没有找到匹配项</string>
+  <string name="settings_other_keys">按键与符号</string>
+  <string name="settings_remove_item">移除%1$s</string>
+  <string name="settings_add_key">添加按键</string>
   <string name="settings_typing">输入与手势</string>
-  <string name="settings_typing_summary">候选建议、滑动手势、按键重复与振动</string>
   <string name="settings_gestures">手势与按键</string>
   <string name="settings_feedback">触感反馈</string>
-  <string name="settings_appearance">外观</string>
-  <string name="settings_appearance_summary">主题、字号、亮度、透明度与边框</string>
+  <string name="settings_space_voice">长按空格说话</string>
+  <string name="settings_space_voice_summary">松开空格结束语音输入。关闭后长按可连续输入空格。</string>
+  <string name="settings_key_preview">按键预览</string>
+  <string name="settings_key_preview_summary">放大显示按下的字符或滑动选中的符号，密码框内不显示。</string>
+  <string name="settings_appearance">外观与显示</string>
   <string name="settings_opacity">透明度</string>
   <string name="settings_borders">按键边框</string>
   <string name="settings_size">尺寸与位置</string>
-  <string name="settings_size_summary">键盘高度、边距、按键间距与分体布局</string>
   <string name="settings_clipboard">剪贴板</string>
-  <string name="settings_clipboard_summary">记住最近复制的内容并设置保留时长</string>
-  <string name="settings_remember_clips">记住最近复制的内容</string>
-  <string name="settings_remember_clips_summary">在本机保留最近复制的文本；固定内容会保留，直到手动移除。</string>
-  <string name="settings_device">设备与行为</string>
-  <string name="settings_device_summary">实体键盘、数字输入框与输入法切换</string>
-  <string name="launcher_tagline">豆包语音 · 中文拼音 · 滑动快捷输入</string>
-  <string name="launcher_settings">设置</string>
+  <string name="settings_remember_clips">记录剪贴板历史</string>
+  <string name="settings_remember_clips_summary">历史记录暂存在内存中，已固定的内容会在本机保留，直到手动移除。</string>
+  <string name="settings_clip_suggestion">快捷粘贴</string>
+  <string name="settings_clip_suggestion_summary">在键盘上方短暂显示刚复制的内容。密码框内和标记为敏感的内容不显示。</string>
+  <string name="settings_device">设备与输入方式</string>
+  <string name="settings_terminal_toolbar">终端工具栏</string>
+  <string name="settings_hints">滑动角标</string>
+  <string name="settings_decrease">减小%1$s</string>
+  <string name="settings_increase">增大%1$s</string>
+  <string-array name="settings_terminal_options">
+    <item>终端中显示控制键</item><item>终端中显示 Ctrl 组合键</item>
+    <item>始终显示控制键</item><item>不显示</item>
+  </string-array>
+  <string-array name="settings_hints_options">
+    <item>自动精简重复角标</item>
+    <item>全部显示</item><item>首行数字和功能键</item><item>仅功能键</item>
+  </string-array>
+
+  <string name="launcher_display_title">Unexpected Keyboard</string>
   <string name="launcher_step_enable">第 1 步，共 2 步</string>
   <string name="launcher_step_select">第 2 步，共 2 步</string>
-  <string name="launcher_step_ready">已就绪</string>
-  <string name="launcher_status_enable">启用键盘</string>
-  <string name="launcher_status_enable_detail">前往 Android 键盘设置，启用 Unexpected Keyboard。</string>
-  <string name="launcher_status_select">选择键盘</string>
-  <string name="launcher_status_select_detail">已启用，请将 Unexpected Keyboard 选为当前输入法。</string>
-  <string name="launcher_status_ready">可以开始输入</string>
-  <string name="launcher_status_ready_detail">已选用 Unexpected Keyboard，在下方试试中文、英文或语音。</string>
-  <string name="launcher_action_try">试用键盘</string>
-  <string name="launcher_try_title">试试输入</string>
-  <string name="launcher_try_hint">点按这里开始输入…</string>
-  <string name="launcher_tips_title">几个顺手的操作</string>
-  <string name="launcher_tips_body">点按字母输入，向按键角落滑动输入对应符号。点按麦克风开始语音，再次点按停止。</string>
-  <string name="launcher_show_gestures">展开滑动手势  ↓</string>
-  <string name="launcher_hide_gestures">收起滑动手势  ↑</string>
-  <string name="launcher_gesture_swipe">向角落滑动，输入角标符号</string>
-  <string name="launcher_gesture_circle">在字母上画圈，输入大写</string>
-  <string name="launcher_gesture_return">滑出后返回，输入另一符号</string>
-  <string name="launcher_more_title">按习惯调整</string>
-  <string name="launcher_customize">自定义键盘  →</string>
-  <string name="launcher_dictionary_label">英文与其他语言词典  →</string>
-  <string name="launcher_dictionary_hint">可选的词语建议功能；中文拼音词库已内置。</string>
-  <string name="launcher_support_title">源码与支持</string>
-  <string name="launcher_display_title">Unexpected Keyboard</string>
-  <string name="launcher_try_setup_hint">完成上方设置后，即可试用此键盘。</string>
+  <string name="launcher_status_enable_detail">在系统键盘设置中启用 %1$s。</string>
+  <string name="launcher_status_select_detail">在输入法列表中选择 %1$s。</string>
+  <string name="launcher_status_ready">已设为当前输入法</string>
+  <string name="launcher_switch">切换</string>
+  <string name="launcher_try">试打</string>
+  <string name="launcher_try_done">完成</string>
+  <string name="launcher_try_hint">在这里试试打字或语音输入</string>
+  <string name="launcher_clear">清空试打内容</string>
+  <string name="launcher_show_gestures">滑动手势与快捷键</string>
+  <string name="launcher_hide_gestures">收起手势与快捷键</string>
+  <string name="launcher_gesture_swipe">拼音输入时，按住字母键查看滑动方向。从 U 向右上滑可输入 7。</string>
+  <string name="launcher_gesture_circle">从字母键中心顺时针画圈，输入大写字母。</string>
+  <string name="launcher_gesture_return">从 G 滑向右上角的短横线，再滑回中心，输入更长的横线。</string>
+  <string name="launcher_gesture_space">点中英键切换语言。在空格上左右滑动可移动光标。</string>
+  <string name="launcher_gesture_termux">点工具栏的 &gt;_ 显示终端键，长按打开 F1–F12 和常用组合键。在 Termux 中先点 Ctrl 再点 C 可中断命令。</string>
+  <string name="launcher_gesture_clipboard">点刚复制的内容即可粘贴。点剪贴板图标可固定常用片段，长按图标可直接粘贴。长按工具箱还能把固定片段放到工具栏。</string>
+  <string name="launcher_gesture_voice">点麦克风开始听写，点完成结束。也可以按住空格说话，松开结束，上滑取消。</string>
+  <string name="launcher_about">关于</string>
+  <string name="launcher_source">源码与反馈</string>
+  <string name="launcher_upstream">原版项目</string>
 </resources>

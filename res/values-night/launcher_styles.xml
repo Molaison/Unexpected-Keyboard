@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="settings_canvas">#111215</color>
+  <color name="settings_divider">#3C3E43</color>
+  <color name="settings_chevron">#9198A5</color>
+  <color name="settings_muted">#A5ABB6</color>
+  <color name="settings_inactive">#515660</color>
+  <color name="settings_ripple">#22FFFFFF</color>
+  <style name="SettingsDialogBase" parent="@android:style/Theme.Material.Dialog.Alert"/>
+</resources>

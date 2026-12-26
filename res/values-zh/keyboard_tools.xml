@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="kb_tools">工具箱</string>
+  <string name="kb_pins">固定片段</string>
+  <string name="kb_customize">自定义工具栏</string>
+  <string name="kb_customize_hint">点上方位置，再选功能替换或互换</string>
+  <string name="kb_save_toolbar">保存工具栏</string>
+  <string name="kb_hide">收起键盘</string>
+  <string name="kb_layout">键盘选择</string>
+  <string name="kb_english">英文</string>
+  <string name="kb_full">拼音 26 键</string>
+  <string name="kb_nine">拼音 9 键</string>
+  <string name="kb_symbols_key">符</string>
+  <string name="kb_symbols">符号</string>
+  <string name="kb_separate">分词</string>
+  <string name="kb_emoji">表情</string>
+  <string name="kb_voice">点击说话</string>
+  <string name="kb_voice_stop">完成</string>
+  <string name="kb_voice_hold">松开结束，上滑取消</string>
+  <string name="kb_voice_release_cancel">松开取消语音</string>
+  <string name="kb_voice_cancel">取消语音输入</string>
+  <string name="kb_term_row">终端键行</string>
+  <string name="kb_term_tools">终端快捷键</string>
+  <string name="kb_term_preview">预览命令</string>
+  <string name="kb_hide_clip">收起粘贴建议</string>
+  <string name="kb_predictions">联想词</string>
+  <string name="kb_clear_composition">清空拼音</string>
+  <string name="kb_close_predictions">收起联想</string>
+  <string name="kb_dictionary">英文词典</string>
+  <string name="kb_switch_ime">切换输入法</string>
+  <string name="kb_edit">文字编辑</string>
+  <string name="kb_select_all">全选</string>
+  <string name="kb_copy">复制</string>
+  <string name="kb_cut">剪切</string>
+  <string name="kb_redo">重做</string>
+  <string name="kb_delete_word">删词</string>
+</resources>

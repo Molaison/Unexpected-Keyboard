@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="86dp" android:height="39dp" android:viewportWidth="100" android:viewportHeight="45">
+  <path android:fillColor="@color/settings_chevron" android:pathData="
+      M3,2 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M36,2 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M69,2 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M3,13 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M36,13 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M69,13 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M3,24 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M36,24 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M69,24 h28 q1,0 1,1 v6 q0,1 -1,1 h-28 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M2,35 h11 q1,0 1,1 v6 q0,1 -1,1 h-11 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M18,35 h11 q1,0 1,1 v6 q0,1 -1,1 h-11 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M34,35 h32 q1,0 1,1 v6 q0,1 -1,1 h-32 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M71,35 h11 q1,0 1,1 v6 q0,1 -1,1 h-11 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z
+      M87,35 h11 q1,0 1,1 v6 q0,1 -1,1 h-11 q-1,0 -1,-1 v-6 q0,-1 1,-1 Z"/>
+</vector>

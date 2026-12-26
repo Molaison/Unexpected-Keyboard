@@ -41,7 +41,7 @@ import juloo.keyboard2.suggestions.CandidatesView;
 import juloo.keyboard2.suggestions.Suggestions;
 
 public class Keyboard2 extends InputMethodService
-  implements SharedPreferences.OnSharedPreferenceChangeListener
+  implements SharedPreferences.OnSharedPreferenceChangeListener, KeyboardToolsPane.Host
 {
   /** The view containing the keyboard and candidates view. */
   private ViewGroup _keyboard_container_view;
@@ -58,12 +58,16 @@ public class Keyboard2 extends InputMethodService
   private KeyboardData _localeTextLayout;
   /** Installed and current locales. */
   private Dictionaries _dictionaries;
-  private ViewGroup _emojiPane = null;
-  private ViewGroup _clipboard_pane = null;
+  private EmojiPaneView _emojiPane;
+  private ClipboardPaneView _clipboard_pane;
+  private KeyboardToolsPane _tools;
+  // A tap on the toolbar takes effect only for the current editor.
+  private Boolean _terminalRowOverride;
   private Handler _handler;
   private DoubaoVoiceInput _doubaoVoiceInput;
   private boolean _startVoiceAfterPermission;
   private boolean _voicePushToTalkActive;
+  private boolean _cancelVoiceOnRelease;
   private DoubaoVoiceInput.State _voiceState = DoubaoVoiceInput.State.IDLE;
 
   private Config _config;
@@ -90,12 +94,43 @@ public class Keyboard2 extends InputMethodService
     return layout;
   }
 
-  /** Layout currently visible. */
+  @Override public boolean show_terminal_row()
+  {
+    if (!_pinyin.isAvailable() || _config.editor_config.numeric_layout) return false;
+    if (_terminalRowOverride != null) return _terminalRowOverride;
+    return "always".equals(_config.terminal_toolbar)
+        || (_config.editor_config.terminal && !"never".equals(_config.terminal_toolbar));
+  }
+
+  /** Layout currently visible, including the optional terminal strip. */
   KeyboardData current_layout()
   {
-    if (_currentSpecialLayout != null)
-      return _currentSpecialLayout;
-    return LayoutModifier.modify_layout(current_layout_unmodified());
+    boolean terminal = show_terminal_row();
+    boolean chat = _pinyin.isChinese() && !_config.editor_config.terminal && !terminal;
+    _keyboard_layout_view.setChinese(_pinyin.isChinese(), _pinyin.isChinese() && _pinyin.isNineKey(),
+        chat && _currentSpecialLayout == null);
+    KeyboardData layout = _currentSpecialLayout != null ? _currentSpecialLayout
+        : LayoutModifier.modify_layout(current_layout_unmodified(), chat);
+    _pinyin_candidates_view.toolbar.setTerminalRow(terminal);
+    if ((_currentSpecialLayout != null && _currentSpecialLayout == loadLayout(R.xml.terminal_shortcuts))
+        || (terminal && _config.editor_config.terminal && "chords".equals(_config.terminal_toolbar)))
+      return layout.insert_row(LayoutModifier.terminal_chords, 0);
+    return terminal ? LayoutModifier.with_terminal_row(layout) : layout;
+  }
+
+  @Override public void toggleTerminalRow()
+  {
+    _terminalRowOverride = !show_terminal_row();
+    _keyboard_layout_view.setKeyboard(current_layout());
+  }
+
+  private void saveInputMode()
+  {
+    SharedPreferences.Editor prefs = _preferences.edit();
+    // Switching to English for a command must not change the chat default.
+    if (!_config.editor_config.terminal && _pinyin.isAvailable())
+      prefs.putBoolean("chinese_mode", _pinyin.isChinese());
+    prefs.putBoolean("chinese_nine_key", _pinyin.isNineKey()).apply();
   }
 
   void setTextLayout(int l)
@@ -107,8 +142,7 @@ public class Keyboard2 extends InputMethodService
     boolean selectedChinese = selected == loadLayout(R.xml.zh_pinyin) || selected == loadLayout(R.xml.zh_pinyin_9key);
     if (selectedChinese) _pinyin.setNineKey(selected == loadLayout(R.xml.zh_pinyin_9key));
     _pinyin.setChinese(selectedChinese);
-    _preferences.edit().putBoolean("chinese_mode", _pinyin.isChinese())
-      .putBoolean("chinese_nine_key", _pinyin.isNineKey()).apply();
+    saveInputMode();
     // The active dictionary depends on the current layout.
     refresh_current_dictionary();
     refresh_candidates_view();
@@ -125,7 +159,7 @@ public class Keyboard2 extends InputMethodService
   void setSpecialLayout(KeyboardData l)
   {
     _currentSpecialLayout = l;
-    _keyboard_layout_view.setKeyboard(l);
+    _keyboard_layout_view.setKeyboard(current_layout());
   }
 
   KeyboardData loadLayout(int layout_id)
@@ -192,19 +226,28 @@ public class Keyboard2 extends InputMethodService
   {
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
+    _keyboard_layout_view.setVoiceHost(this);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
     _pinyin_candidates_view = _keyboard_container_view.findViewById(R.id.pinyin_candidates_view);
     _pinyin_candidates_view.attachLatinCandidates(_candidates_view);
+    _pinyin_candidates_view.attachKeyboard(_keyboard_layout_view,
+        _keyboard_container_view.findViewById(R.id.keyboard_panel), this);
     _pinyin_candidates_view.setListener(new PinyinCandidatesView.Listener() {
       public void onCandidateSelected(int index) { _pinyin.selectCandidate(index); }
       public void onCommitRaw() { _pinyin.commitRaw(); }
       public void onMoreCandidates() { _pinyin.showMoreCandidates(); }
       public void onSpellingSelected(int index) { _pinyin.selectSpelling(index); }
-      public void onClipboard() { open_clipboard(); }
       public void onLayoutSwitch() { toggle_pinyin_layout(); }
-      public void onDictionarySwitch()
+      public void onDismissCandidates()
       {
-        _keyeventhandler.key_up(KeyValue.getKeyByName("change_dictionary"), Pointers.Modifiers.EMPTY);
+        if (_pinyin.isComposing()) _pinyin.cancel();
+        else _pinyin.finish();
+      }
+      public void onVoiceAction(boolean cancel)
+      {
+        _voicePushToTalkActive = false;
+        if (cancel) _doubaoVoiceInput.discard();
+        else _doubaoVoiceInput.stop();
       }
     });
     update_voice_view(false);
@@ -224,46 +267,91 @@ public class Keyboard2 extends InputMethodService
       default: message = 0;
     }
     _pinyin_candidates_view.setVoiceStatus(message);
+    _pinyin_candidates_view.setVoiceGesture(_voicePushToTalkActive, _cancelVoiceOnRelease);
     if (announce && message != 0 && !_pinyin_candidates_view.isShown())
       _keyboard_layout_view.announceForAccessibility(getString(message));
   }
 
-  private void open_clipboard()
+  private void preparePanel()
   {
     _voicePushToTalkActive = false;
     _doubaoVoiceInput.cancel();
     _pinyin.finish();
+    _keyboard_layout_view.reset();
+  }
+
+  @Override public void openTools(KeyboardToolsPane.Page page)
+  {
+    preparePanel();
+    if (page == KeyboardToolsPane.Page.EDIT || page == KeyboardToolsPane.Page.TERMINAL)
+    {
+      closeTools();
+      setSpecialLayout(page == KeyboardToolsPane.Page.EDIT ?
+          loadNumpad(R.xml.editing) : loadLayout(R.xml.terminal_shortcuts));
+      return;
+    }
+    _tools = new KeyboardToolsPane(_keyboard_container_view.getContext(), this,
+        _keyboard_container_view.getHeight(), page, _pinyin.isChinese(), _pinyin.isNineKey());
+    setInputView(_tools);
+  }
+
+  @Override public void closeTools()
+  {
+    if (_tools == null) return;
+    _tools = null;
+    setInputView(_keyboard_container_view);
+  }
+
+  private void open_clipboard(String preview)
+  {
+    preparePanel();
     if (_clipboard_pane == null)
-      _clipboard_pane = (ViewGroup)inflate_view(R.layout.clipboard_pane);
-    ((ClipboardPaneView)_clipboard_pane).show(_keyboard_container_view.getHeight(),
-        () -> setInputView(_keyboard_container_view));
+      _clipboard_pane = (ClipboardPaneView)inflate_view(R.layout.clipboard_pane);
+    _clipboard_pane.show(_keyboard_container_view.getHeight(),
+        () -> setInputView(_keyboard_container_view), _config.editor_config.terminal, preview);
     setInputView(_clipboard_pane);
   }
 
-  private void toggle_pinyin_layout()
+  @Override public void openPinnedClips()
   {
-    if (!_pinyin.isChinese()) return;
-    _voicePushToTalkActive = false;
-    _doubaoVoiceInput.cancel();
-    _pinyin.setNineKey(!_pinyin.isNineKey());
-    _preferences.edit().putBoolean("chinese_nine_key", _pinyin.isNineKey()).apply();
-    _currentSpecialLayout = null;
-    _keyboard_layout_view.setKeyboard(current_layout());
-    _keyeventhandler.started();
-    refresh_candidates_view();
+    open_clipboard(null);
+    _clipboard_pane.selectTab(true);
   }
 
-  private void toggle_pinyin()
+  @Override public void pasteText(String text)
+  {
+    if (_config.editor_config.terminal && ClipboardHistoryService.needs_terminal_preview(text))
+      open_clipboard(text);
+    else
+    {
+      _keyboard_layout_view.reset();
+      ClipboardHistoryService.paste(text);
+    }
+  }
+
+  @Override public void chooseLayout(boolean chinese, boolean nineKey)
   {
     if (!_pinyin.isAvailable()) return;
     _voicePushToTalkActive = false;
     _doubaoVoiceInput.cancel();
-    _pinyin.setChinese(!_pinyin.isChinese());
-    _preferences.edit().putBoolean("chinese_mode", _pinyin.isChinese()).apply();
+    if (chinese) _pinyin.setNineKey(nineKey);
+    _pinyin.setChinese(chinese);
+    saveInputMode();
     _currentSpecialLayout = null;
     _keyboard_layout_view.setKeyboard(current_layout());
     _keyeventhandler.started();
     refresh_candidates_view();
+    closeTools();
+  }
+
+  private void toggle_pinyin_layout()
+  {
+    if (_pinyin.isChinese()) chooseLayout(true, !_pinyin.isNineKey());
+  }
+
+  private void toggle_pinyin()
+  {
+    chooseLayout(!_pinyin.isChinese(), _pinyin.isNineKey());
   }
 
   InputMethodManager get_imm()
@@ -315,23 +403,16 @@ public class Keyboard2 extends InputMethodService
       && _config.suggestions_enabled
       && _config.editor_config.should_show_candidates_view
       && !_config.split_layout;
-    if (should_show)
-    {
-      _candidates_view.refresh_config(_config);
-      _keyeventhandler.dictionary_changed();
-    }
-    _candidates_view.setVisibility(should_show ? View.VISIBLE : View.GONE);
+    _candidates_view.refresh_config(_config);
+    if (should_show) _keyeventhandler.dictionary_changed();
     _pinyin_candidates_view.refreshConfig(_config);
     update_pinyin_view();
   }
 
   private void update_pinyin_view()
   {
-    _candidates_view.setVisibility(!_pinyin.isChinese() && _config.suggestions_enabled
-        && _config.editor_config.should_show_candidates_view && !_config.split_layout
-        ? View.VISIBLE : View.GONE);
     _pinyin_candidates_view.setSpellingOptions(_pinyin.getSpellingOptions());
-    _pinyin_candidates_view.setState(_pinyin.isChinese(), _pinyin.getDisplayText(),
+    _pinyin_candidates_view.setState(_pinyin.isChinese(), _pinyin.isNineKey(), _pinyin.getDisplayText(),
         _pinyin.getCandidates(), _pinyin.hasMoreCandidates());
     _pinyin_candidates_view.setVisibility(_pinyin.isAvailable() && !_config.editor_config.numeric_layout ? View.VISIBLE : View.GONE);
   }
@@ -347,6 +428,7 @@ public class Keyboard2 extends InputMethodService
     if (prev_theme != _config.theme)
     {
       create_keyboard_view();
+      _tools = null;
       _emojiPane = null;
       _clipboard_pane = null;
       setInputView(_keyboard_container_view);
@@ -380,18 +462,21 @@ public class Keyboard2 extends InputMethodService
   {
     _voicePushToTalkActive = false;
     _doubaoVoiceInput.cancel();
+    _tools = null;
+    if (!restarting) _terminalRowOverride = null;
     _config.editor_config.refresh(info, getResources());
     // The server re-ranks the transcript with the text around the cursor and
     // the target package: feed both into the ASR session on every start.
-    _doubaoVoiceInput.setEditorInfo(info);
+    _doubaoVoiceInput.setEditorInfo(info, _config.editor_config.terminal);
     _doubaoVoiceInput.setAppPackage(info != null ? info.packageName : null);
-    _pinyin.start(info, _preferences.getBoolean("chinese_mode", true),
-        _preferences.getBoolean("chinese_nine_key", false));
+    _pinyin.start(info, !_config.editor_config.terminal && _preferences.getBoolean("chinese_mode", true),
+        _preferences.getBoolean("chinese_nine_key", false), _config.editor_config.terminal);
     refresh_config();
     _currentSpecialLayout = refresh_special_layout();
     _keyboard_layout_view.setKeyboard(current_layout());
     _keyeventhandler.started();
     setInputView(_keyboard_container_view);
+    update_selection(info.initialSelStart, info.initialSelEnd);
     Logs.debug_startup_input_view(info, _config);
     if (_startVoiceAfterPermission)
     {
@@ -416,6 +501,7 @@ public class Keyboard2 extends InputMethodService
     if (parent != null && parent instanceof ViewGroup)
       ((ViewGroup)parent).removeView(v);
     super.setInputView(v);
+    _keyboard_layout_view.applyNavigationBar(getWindow().getWindow());
     if (requestedHeight >= 0)
       updateLayoutHeightOf(v, requestedHeight);
     updateSoftInputWindowLayoutParams();
@@ -503,17 +589,47 @@ public class Keyboard2 extends InputMethodService
     _doubaoVoiceInput.cancelForSelectionChange(newSelStart, newSelEnd, candidatesStart, candidatesEnd);
     _pinyin.selectionUpdated(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
     _keyeventhandler.selection_updated(oldSelStart, newSelStart, newSelEnd);
-    if ((oldSelStart == oldSelEnd) != (newSelStart == newSelEnd))
-      _keyboard_layout_view.set_selection_state(newSelStart != newSelEnd);
+    update_selection(newSelStart, newSelEnd);
+  }
+
+  private void update_selection(int start, int end)
+  {
+    boolean selected = _config.editor_config.selection_mode_enabled
+        && start >= 0 && end >= 0 && start != end;
+    _pinyin_candidates_view.toolbar.setSelection(selected);
+    _keyboard_layout_view.set_selection_state(selected);
   }
 
   @Override
   public boolean onKeyUp(int keyCode, KeyEvent event)
   {
-    // The nonmodal reading menu keeps editor focus, so the IME receives Back.
-    if (keyCode == KeyEvent.KEYCODE_BACK && event.isTracking() && !event.isCanceled()
-        && _pinyin_candidates_view != null && _pinyin_candidates_view.dismissReadingMenu())
-      return true;
+    if (keyCode == KeyEvent.KEYCODE_BACK && event.isTracking() && !event.isCanceled())
+    {
+      if (_doubaoVoiceInput.isActive())
+      {
+        _doubaoVoiceInput.discard();
+        return true;
+      }
+      if (_clipboard_pane != null && _clipboard_pane.isShown())
+        return _clipboard_pane.onBackPressed();
+      if (_emojiPane != null && _emojiPane.isShown())
+      {
+        setInputView(_keyboard_container_view);
+        return true;
+      }
+      if (_tools != null)
+      {
+        _tools.back();
+        return true;
+      }
+      if (_pinyin_candidates_view.dismissReadingMenu() || _pinyin_candidates_view.closeExpanded())
+        return true;
+      if (_currentSpecialLayout != null && !_config.editor_config.numeric_layout)
+      {
+        setSpecialLayout(null);
+        return true;
+      }
+    }
     return super.onKeyUp(keyCode, event);
   }
 
@@ -523,6 +639,9 @@ public class Keyboard2 extends InputMethodService
     _voicePushToTalkActive = false;
     _doubaoVoiceInput.cancel();
     _pinyin.finish();
+    _pinyin_candidates_view.dismissReadingMenu();
+    _pinyin_candidates_view.closeExpanded();
+    _tools = null;
     super.onFinishInputView(finishingInput);
     _keyboard_layout_view.reset();
   }
@@ -585,7 +704,16 @@ public class Keyboard2 extends InputMethodService
     run_doubao_voice_action(() -> {
       _doubaoVoiceInput.start();
       _voicePushToTalkActive = true;
+      _pinyin_candidates_view.setVoiceGesture(true, false);
     });
+  }
+
+  @Override public void onVoiceSwipe(boolean cancel)
+  {
+    if (!_voicePushToTalkActive || _cancelVoiceOnRelease == cancel) return;
+    _cancelVoiceOnRelease = cancel;
+    _pinyin_candidates_view.setVoiceGesture(true, cancel);
+    VibratorCompat.vibrate(_keyboard_layout_view, _config);
   }
 
   private void stop_doubao_voice_hold()
@@ -593,7 +721,8 @@ public class Keyboard2 extends InputMethodService
     if (!_voicePushToTalkActive)
       return;
     _voicePushToTalkActive = false;
-    run_doubao_voice_action(() -> _doubaoVoiceInput.stop());
+    if (_cancelVoiceOnRelease) _doubaoVoiceInput.discard();
+    else run_doubao_voice_action(() -> _doubaoVoiceInput.stop());
   }
 
   private void run_doubao_voice_action(Runnable action)
@@ -617,6 +746,24 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onSharedPreferenceChanged(SharedPreferences _prefs, String _key)
   {
+    if (KeyboardToolbar.BUTTONS_PREF.equals(_key))
+    {
+      _pinyin_candidates_view.toolbar.refreshShortcuts();
+      return;
+    }
+    if ("chinese_mode".equals(_key))
+    {
+      boolean chinese = _prefs.getBoolean(_key, true);
+      if (!_pinyin.isAvailable() || _config.editor_config.terminal || chinese == _pinyin.isChinese()) return;
+      _pinyin.setChinese(chinese);
+    }
+    if ("chinese_nine_key".equals(_key))
+    {
+      boolean nine = _prefs.getBoolean(_key, false);
+      if (nine == _pinyin.isNineKey()) return;
+      _pinyin.setNineKey(nine);
+    }
+    if ("terminal_toolbar".equals(_key)) _terminalRowOverride = null;
     refresh_config();
     if ("layouts".equals(_key))
     {
@@ -700,19 +847,17 @@ public class Keyboard2 extends InputMethodService
           setSpecialLayout(loadNumericLayout());
           break;
 
+        case SWITCH_SYMBOLS:
         case SWITCH_EMOJI:
-          _pinyin.finish();
-          if (_emojiPane == null)
-            _emojiPane = (ViewGroup)inflate_view(R.layout.emoji_pane);
-          // Keep the editor viewport steady when replacing the keyboard.
-          int height = _keyboard_container_view.getHeight();
-          _emojiPane.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-              height > 0 ? height : ViewGroup.LayoutParams.WRAP_CONTENT));
+          preparePanel();
+          if (_emojiPane == null) _emojiPane = (EmojiPaneView)inflate_view(R.layout.emoji_pane);
+          _emojiPane.show(_keyboard_container_view.getHeight(), ev == KeyValue.Event.SWITCH_SYMBOLS,
+              _pinyin.isChinese(), _config.editor_config.terminal);
           setInputView(_emojiPane);
           break;
 
         case SWITCH_CLIPBOARD:
-          open_clipboard();
+          open_clipboard(null);
           break;
 
         case SWITCH_BACK_EMOJI:
@@ -797,6 +942,7 @@ public class Keyboard2 extends InputMethodService
 
     public void selection_state_changed(boolean selection_is_ongoing)
     {
+      _pinyin_candidates_view.toolbar.setSelection(selection_is_ongoing);
       _keyboard_layout_view.set_selection_state(selection_is_ongoing);
     }
 
@@ -808,8 +954,24 @@ public class Keyboard2 extends InputMethodService
     public void onVoiceStateChanged(DoubaoVoiceInput.State state)
     {
       _voiceState = state;
-      if (state == DoubaoVoiceInput.State.IDLE) _voicePushToTalkActive = false;
+      if (state == DoubaoVoiceInput.State.IDLE)
+      {
+        _voicePushToTalkActive = false;
+        _cancelVoiceOnRelease = false;
+      }
       update_voice_view(true);
+    }
+
+    public void onVoiceLevel(float level)
+    {
+      _pinyin_candidates_view.setVoiceLevel(level);
+    }
+
+    public void onTerminalTranscript(String text, boolean complete)
+    {
+      if (!complete) _pinyin_candidates_view.setTerminalTranscript(text);
+      else if (ClipboardHistoryService.needs_terminal_preview(text)) open_clipboard(text);
+      else _keyeventhandler.send_text(text);
     }
 
     public void onVoiceFailure(String message)
@@ -826,11 +988,21 @@ public class Keyboard2 extends InputMethodService
 
     public void set_suggestions(Suggestions suggestions)
     {
-      _candidates_view.set_candidates(suggestions);
+      if (_config.suggestions_enabled && !_pinyin.isChinese() && !_config.split_layout
+          && _config.editor_config.should_show_candidates_view)
+        _candidates_view.set_candidates(suggestions);
+    }
+
+    public void pasteTerminalClipboard()
+    {
+      String text = ClipboardHistoryService.get_service(Keyboard2.this).current_text();
+      if (text == null) open_clipboard(null);
+      else pasteText(text);
     }
 
     public void beforeManualInput()
     {
+      _pinyin_candidates_view.toolbar.hideOffer(true);
       _voicePushToTalkActive = false;
       _doubaoVoiceInput.finishForManualInput();
     }

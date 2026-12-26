@@ -145,7 +145,7 @@ public final class PinyinSmokeTest extends Instrumentation
         if (!status.contains("selected")) throw new AssertionError(status);
       }
       focus(activity.plain);
-      awaitImeTouchTarget(onMain(() -> (View)field(candidatesView(), "preedit")));
+      awaitImeTouchTarget(onMain(this::candidatesView));
       chinese(true);
       if (!nineKeySplitting) nineKey(false);
       if (voiceStatusLayout)
@@ -226,8 +226,9 @@ public final class PinyinSmokeTest extends Instrumentation
       {
         clear();
         type("shi");
-        String selected = selectScrolledCandidate(openExpandedPinyinCandidates(), 8);
-        passed("scrolling to candidate 9 and tapping it commits " + selected);
+        ViewGroup entries = openExpandedPinyinCandidates();
+        String selected = selectScrolledCandidate(entries, onMain(() -> expandedCandidateCount(entries)) - 1);
+        passed("scrolling to the last candidate and tapping it commits " + selected);
         checkCandidatePaging(true);
         result.putString("stream", "PINYIN_PAGING_SELECTION_OK checks=" + checks + "\n");
         finish(Activity.RESULT_OK, result);
@@ -241,7 +242,7 @@ public final class PinyinSmokeTest extends Instrumentation
       if (onMain(() -> ((View)field(candidatesView(), "preedit")).isLongClickable()))
         throw new AssertionError("Idle mode label exposes a reading action without readings");
       englishSuggestionChecks();
-      onMain(() -> { assertNoCandidateTools(candidatesView()); return null; });
+      onMain(() -> { assertStripTools(candidatesView()); return null; });
       int idlePinyinHeight = onMain(() -> candidatesView().getHeight());
       float idleKeyY = onMain(() -> keyPoint("n", false)[1]);
       type("nihao");
@@ -368,7 +369,7 @@ public final class PinyinSmokeTest extends Instrumentation
       if (getTargetContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
           == android.content.pm.PackageManager.PERMISSION_GRANTED)
         throw new AssertionError("Use a disposable emulator without microphone permission for this test");
-      key("voice_typing");
+      toggleVoice();
       text(activity.plain, "你好");
       if (!getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
         throw new AssertionError("Could not dismiss microphone permission request");
@@ -429,20 +430,20 @@ public final class PinyinSmokeTest extends Instrumentation
     ClipboardHistoryService service = onMain(() -> ClipboardHistoryService.get_service(getTargetContext()));
     onMain(() -> { ClipboardHistoryService.set_history_enabled(true); service.clear_history_and_current();
       getTargetContext().getSharedPreferences("pinned_clipboards", 0).edit().clear().commit(); return null; });
-    openClipboardFromMode();
+    openClipboard();
     await("clipboard capture", () -> clipboard() != null && clipboard().isShown());
     screenshot("clipboard-empty.png");
     onMain(() -> { service.add_clip("The meeting has moved to 3:30 PM. I will send the notes afterwards.");
       service.add_clip("本周设计评审\n请复核候选词与键盘布局。");
       service.add_clip("Could you send me the updated version? Thank you!"); return null; });
     screenshot("clipboard-light.png");
-    tap(onMain(() -> findText(clipboard(), getTargetContext().getString(R.string.ux_keyboard))));
+    tapClipIcon(R.string.ux_keyboard);
     onMain(() -> { prefs.edit().putString("theme", "soft_dark").apply(); return null; });
     focus(activity.plain);
-    openClipboardFromMode();
+    openClipboard();
     await("dark clipboard capture", () -> clipboard() != null && clipboard().isShown());
     screenshot("clipboard-dark.png");
-    tap(onMain(() -> findText(clipboard(), getTargetContext().getString(R.string.ux_keyboard))));
+    tapClipIcon(R.string.ux_keyboard);
     onMain(() -> { prefs.edit().putString("theme", "soft_light").apply(); return null; });
     emojiChecks(true);
     captureDictionaryStates();
@@ -458,10 +459,8 @@ public final class PinyinSmokeTest extends Instrumentation
       getTargetContext().getSharedPreferences("emoji_last_use", 0).edit().clear().commit();
       return null;
     });
-    int keyboardHeight = onMain(() -> ((View)keyboard().getParent()).getHeight());
-    // The alphabetic layout opens emoji from Fn's southwest corner.
-    float[] entry = onMain(() -> keyPoint("fn", false));
-    swipe(entry[0], entry[1], entry[2], 2 * entry[1] - entry[3]);
+    int keyboardHeight = onMain(() -> keyboardContainer().getHeight());
+    tapTool(R.string.kb_emoji);
     await("emoji pane preserves keyboard height", () -> {
       ViewGroup pane = emojiPane();
       return pane != null && pane.isShown() && pane.getHeight() == keyboardHeight;
@@ -485,7 +484,7 @@ public final class PinyinSmokeTest extends Instrumentation
     tap(onMain(() -> findDescription(emojiPane, getTargetContext().getString(R.string.emoji_recent_category))));
     await("recently inserted emoji", () -> grid.getCount() == 1);
     if (capture) screenshot("emoji-recent.png");
-    float[] back = onMain(() -> keyPoint((Keyboard2View)emojiPane.getChildAt(2), "switch_back_emoji", false));
+    float[] back = onMain(() -> keyPoint(emojiPane.findViewById(R.id.emoji_controls), "switch_back_emoji", false));
     touch(back[0], back[1]);
     await("emoji returns to typing", () -> keyboard().isShown());
     passed("emoji preserves keyboard height, uses real touches and returns to the editor");
@@ -513,7 +512,9 @@ public final class PinyinSmokeTest extends Instrumentation
         throw new AssertionError("The keyboard ignored its parent width");
 
       PinyinCandidatesView panel = new PinyinCandidatesView(context, null);
-      panel.setState(true, "ni", java.util.Arrays.asList("足够长的候选词组用来验证换行", "你好", "你知道"), false);
+      FrameLayout overlay = new FrameLayout(context);
+      panel.attachKeyboard(constrained, overlay, null);
+      panel.setState(true, false, "ni", java.util.Arrays.asList("足够长的候选词组用来验证换行", "你好", "你知道"), false);
       panel.measure(View.MeasureSpec.makeMeasureSpec(ui.dp(320), View.MeasureSpec.EXACTLY), natural);
       panel.layout(0, 0, panel.getMeasuredWidth(), panel.getMeasuredHeight());
       java.lang.reflect.Method setExpanded = PinyinCandidatesView.class.getDeclaredMethod("setExpanded", boolean.class);
@@ -521,6 +522,8 @@ public final class PinyinSmokeTest extends Instrumentation
       setExpanded.invoke(panel, true);
       panel.measure(narrow, natural);
       panel.layout(0, 0, width, panel.getMeasuredHeight());
+      overlay.measure(narrow, natural);
+      overlay.layout(0, 0, width, overlay.getMeasuredHeight());
       ViewGroup lines = (ViewGroup)field(panel, "expandedItems");
       if (lines.getChildCount() == 0) throw new AssertionError("No expanded candidates were laid out");
       for (int i = 0; i < lines.getChildCount(); i++)
@@ -708,13 +711,17 @@ public final class PinyinSmokeTest extends Instrumentation
     checkLongExpandedCandidate();
   }
 
-  private void assertNoCandidateTools(View panel)
+  private void assertStripTools(View panel) throws Exception
   {
-    int[] labels = { R.string.ux_clipboard, R.string.ux_candidate_switch_full,
-        R.string.ux_candidate_switch_nine, R.string.ux_more_candidates,
-        R.string.ux_candidate_collapse, R.string.pinyin_more_candidates };
+    boolean idle = !((View)field(panel, "row")).isShown() && !((View)field(panel, "latinCandidates")).isShown();
+    View clips = findDescription(panel, panel.getContext().getString(R.string.ux_clipboard));
+    if (clips.isShown() != idle)
+      throw new AssertionError("Clipboard should only appear on the idle toolbar");
+    int[] labels = { R.string.ux_candidate_switch_full, R.string.ux_candidate_switch_nine,
+        R.string.ux_more_candidates, R.string.ux_candidate_collapse, R.string.pinyin_more_candidates };
     for (int label : labels)
     {
+      if (!idle && (label == R.string.ux_more_candidates || label == R.string.ux_candidate_collapse)) continue;
       String description = panel.getContext().getString(label);
       View control = findDescription(panel, description);
       if (control != null && control.isShown())
@@ -722,10 +729,26 @@ public final class PinyinSmokeTest extends Instrumentation
     }
   }
 
-  private void openClipboardFromMode() throws Exception
+  private void tapTool(int label) throws Exception
   {
-    tap(onMain(() -> (View)field(candidatesView(), "preedit")));
-    choosePinyinMenuItem(getTargetContext().getString(R.string.ux_clipboard));
+    tap(onMain(() -> findDescription(candidatesView(), getTargetContext().getString(label))));
+  }
+
+  private void tapLayoutOption(int label) throws Exception
+  {
+    tap(onMain(() -> {
+      Object receiver = ((KeyEventHandler)Config.globalConfig().handler)._recv;
+      View layout = (View)field(field(receiver, "this$0"), "_tools");
+      return findText(layout, getTargetContext().getString(label));
+    }));
+  }
+
+  private void openClipboard() throws Exception
+  {
+    View predictions = onMain(() -> findDescription(candidatesView(),
+        getTargetContext().getString(R.string.kb_close_predictions)));
+    if (predictions != null && onMain(predictions::isShown)) tap(predictions);
+    tapTool(R.string.ux_clipboard);
   }
 
   private void checkPinyinToolbar() throws Exception
@@ -735,12 +758,12 @@ public final class PinyinSmokeTest extends Instrumentation
     int panelHeight = onMain(panel::getHeight);
     float keyY = onMain(() -> keyPoint("n", false)[1]);
     screenshot("pinyin-toolbar-idle.png");
-    onMain(() -> { assertNoCandidateTools(panel); return null; });
+    onMain(() -> { assertStripTools(panel); return null; });
 
     type("nihao");
     screenshot("pinyin-toolbar-composing.png");
     int available = onMain(() -> {
-      assertNoCandidateTools(panel);
+      assertStripTools(panel);
       int width = assertReadableToolbarText(preedit, "nihao");
       if (panel.getHeight() != panelHeight || Math.abs(keyPoint("n", false)[1] - keyY) > 1f)
         throw new AssertionError("Composing resized the keyboard");
@@ -749,38 +772,37 @@ public final class PinyinSmokeTest extends Instrumentation
     ViewGroup expanded = openExpandedPinyinCandidates();
     await("expanded row lists 你好", () -> findText(expanded, "你好") != null);
     screenshot("pinyin-toolbar-expanded.png");
-    onMain(() -> { assertNoCandidateTools(panel); return null; });
+    onMain(() -> { assertStripTools(panel); return null; });
     chooseCandidateExpansion(R.string.ux_candidate_collapse);
     await("candidate row returns to the horizontal list",
         () -> ((View)field(panel, "candidateScroll")).isShown()
             && !((View)field(panel, "expandedScroll")).isShown());
     text(activity.plain, "nihao");
-    passed("long-pressing spelling expands and collapses candidates without changing the editor");
+    passed("tapping the arrows expands and collapses candidates without changing the editor");
     tap(preedit);
     text(activity.plain, "nihao");
     if (!onMain(() -> activity.plain.hasFocus()
         && !((KeyEventHandler)Config.globalConfig().handler)._pinyin.isComposing()))
       throw new AssertionError("Tapping preedit did not commit raw spelling in the editor");
-    onMain(() -> { assertNoCandidateTools(panel); return null; });
-    passed("preedit has " + available + "px and tools stay out of the idle, typing and post-commit rows");
+    onMain(() -> { assertStripTools(panel); return null; });
+    passed("preedit has " + available + "px and tools yield to candidates while typing");
 
     clear();
-    openClipboardFromMode();
-    await("idle mode menu opens clipboard", () -> clipboard() != null && clipboard().isShown());
+    openClipboard();
+    await("idle toolbar opens clipboard", () -> clipboard() != null && clipboard().isShown());
     screenshot("pinyin-toolbar-clipboard.png");
-    tap(onMain(() -> findText(clipboard(), getTargetContext().getString(R.string.ux_keyboard))));
+    tapClipIcon(R.string.ux_keyboard);
     await("keyboard is visible after closing clipboard", () -> candidatesView().isShown());
-    View idleMode = onMain(() -> (View)field(candidatesView(), "preedit"));
-    tap(idleMode);
+    tapTool(R.string.kb_layout);
     screenshot("pinyin-toolbar-idle-menu.png");
-    choosePinyinMenuItem(panel.getContext().getString(R.string.ux_candidate_layout_nine));
+    tapLayoutOption(R.string.kb_nine);
     await("mode menu switches to nine-key", () -> ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isNineKey());
     nineKeys("6464");
     screenshot("pinyin-toolbar-ambiguous.png");
     String current = onMain(() -> {
       String value = activity.plain.getText().toString();
       String displayed = preedit.getText().toString();
-      assertNoCandidateTools(panel);
+      assertStripTools(panel);
       if (value.length() < 4 || !displayed.replace(" ", "").equals(value) || !preedit.isLongClickable())
         throw new AssertionError("The ambiguous reading did not reach the toolbar");
       assertReadableToolbarText(preedit, displayed);
@@ -894,7 +916,8 @@ public final class PinyinSmokeTest extends Instrumentation
       chinese(false);
       await("English idle candidate row", () -> {
         View latin = (View)field(candidatesView(), "latinCandidates");
-        return latin.isShown() && Config.globalConfig().should_show_dictionary_switch;
+        return !latin.isShown() && ((PinyinCandidatesView)candidatesView()).toolbar.isShown()
+            && Config.globalConfig().should_show_dictionary_switch;
       });
       screenshot("pinyin-toolbar-english-idle.png");
       onMain(() -> {
@@ -904,21 +927,20 @@ public final class PinyinSmokeTest extends Instrumentation
             throw new AssertionError("Persistent control in the idle English candidate row");
         return null;
       });
-      TextView mode = onMain(() -> (TextView)field(candidatesView(), "preedit"));
-      tap(mode);
+      tapTool(R.string.kb_layout);
       String dictionaryTitle = getTargetContext().getString(R.string.dictionary_switcher_title);
       screenshot("pinyin-toolbar-english-menu.png");
-      choosePinyinMenuItem(getTargetContext().getString(R.string.dictionary_page_title));
+      tapLayoutOption(R.string.kb_dictionary);
       screenshot("pinyin-toolbar-dictionary-picker.png");
       AccessibilityNodeInfo dialog = getUiAutomation().getRootInActiveWindow();
       if (dialog == null || dialog.findAccessibilityNodeInfosByText(dictionaryTitle).isEmpty())
-        throw new AssertionError("The dictionary chooser did not open from the EN menu");
+        throw new AssertionError("The dictionary chooser did not open from the layout menu");
       if (dialog.findAccessibilityNodeInfosByText(
           getTargetContext().getString(R.string.launcher_button_dictionaries)).isEmpty())
         throw new AssertionError("The dictionary chooser does not offer installation");
       menuText(getTargetContext().getString(android.R.string.cancel));
       await("English editor regains focus after dictionary chooser", () -> activity.plain.hasWindowFocus());
-      passed("the idle English candidate row is empty and the EN menu offers dictionary management");
+      passed("the idle English candidate row is empty and the layout menu offers dictionary management");
       type("teh");
       englishCandidate("the");
       await("English suggestions row is visible", () -> {
@@ -940,7 +962,7 @@ public final class PinyinSmokeTest extends Instrumentation
       await("English candidate is rendered without toolbar controls", () -> {
         View panel = candidatesView();
         View candidate = findText(panel, "the");
-        assertNoCandidateTools(panel);
+        assertStripTools(panel);
         return candidate != null && candidate.isShown();
       });
       screenshot("pinyin-toolbar-english.png");
@@ -1061,8 +1083,12 @@ public final class PinyinSmokeTest extends Instrumentation
 
   private void chooseCandidateExpansion(int label) throws Exception
   {
-    longPressPreedit(onMain(() -> (View)field(candidatesView(), "preedit")));
-    choosePinyinMenuItem(getTargetContext().getString(label));
+    if (label == R.string.pinyin_more_candidates)
+    {
+      longPressPreedit(onMain(() -> (View)field(candidatesView(), "preedit")));
+      choosePinyinMenuItem(getTargetContext().getString(label));
+    }
+    else tapTool(label);
   }
 
   private String selectScrolledCandidate(ViewGroup list, int index) throws Exception
@@ -1148,11 +1174,11 @@ public final class PinyinSmokeTest extends Instrumentation
     ViewGroup expanded = openExpandedPinyinCandidates();
     int beforeMore = onMain(() -> expandedCandidateCount(expanded));
     View panel = onMain(this::candidatesView);
-    onMain(() -> { assertNoCandidateTools(panel); return null; });
+    onMain(() -> { assertStripTools(panel); return null; });
     chooseCandidateExpansion(R.string.pinyin_more_candidates);
     await("additional expanded candidate cells", () -> expandedCandidateCount(expanded) > beforeMore);
     onMain(() -> {
-      assertNoCandidateTools(panel);
+      assertStripTools(panel);
       if (!activity.plain.hasFocus()) throw new AssertionError("Paging stole the editor focus");
       if (collapsed != null) checkEditorAboveCandidates(candidatesView(), collapsed);
       return null;
@@ -1164,6 +1190,7 @@ public final class PinyinSmokeTest extends Instrumentation
     }
     else
     {
+      chooseCandidateExpansion(R.string.ux_candidate_collapse);
       key("enter");
       text(activity.plain, "shi");
       passed("paging from the preedit menu loads additional candidates and preserves editor focus");
@@ -1174,7 +1201,8 @@ public final class PinyinSmokeTest extends Instrumentation
   {
     int count = 0;
     for (int i = 0; i < list.getChildCount(); i++)
-      count += ((ViewGroup)list.getChildAt(i)).getChildCount();
+      if (list.getChildAt(i) instanceof ViewGroup) // The footer is a paging button.
+        count += ((ViewGroup)list.getChildAt(i)).getChildCount();
     return count;
   }
 
@@ -1442,14 +1470,7 @@ public final class PinyinSmokeTest extends Instrumentation
       float[] point = onMain(() -> keyPoint("shift", false));
       swipe(point[0], point[1], point[2], point[3]);
     }
-    else
-    {
-      View mode = onMain(() -> (View)field(candidatesView(), "preedit"));
-      if (onMain(() -> ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isComposing()))
-        longPressPreedit(mode);
-      else tap(mode);
-      choosePinyinMenuItem(getTargetContext().getString(R.string.ux_candidate_layout_full));
-    }
+    else key("switch_pinyin_layout");
     await("nine-key layout switch", () ->
       ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isNineKey() == enabled);
   }
@@ -1881,7 +1902,7 @@ public final class PinyinSmokeTest extends Instrumentation
       }
       SystemClock.sleep(25);
     } while (SystemClock.uptimeMillis() < deadline);
-    throw new AssertionError("The mode label is outside the touchable keyboard window");
+    throw new AssertionError("The toolbar is outside the touchable keyboard window");
   }
 
   private AccessibilityNodeInfo pinyinMenuItem(String label) throws Exception
@@ -1927,6 +1948,16 @@ public final class PinyinSmokeTest extends Instrumentation
     return (ClipboardPaneView)field(field(receiver,"this$0"),"_clipboard_pane");
   }
 
+  private void tapClipIcon(int label) throws Exception
+  {
+    tap(onMain(() -> findDescription(clipboard(), getTargetContext().getString(label))));
+  }
+
+  private void tapClipLabel(int label) throws Exception
+  {
+    tap(onMain(() -> findText(clipboard(), getTargetContext().getString(label))));
+  }
+
   private void menuText(String text) throws Exception
   {
     idle();
@@ -1953,9 +1984,7 @@ public final class PinyinSmokeTest extends Instrumentation
   {
     clear();
     nineKey(false);
-    // Ctrl's southeast corner opens numbers. The numeric page exposes symbols.
-    float[] ctrl = onMain(() -> keyPoint("ctrl", false));
-    swipe(ctrl[0], ctrl[1], 2 * ctrl[0] - ctrl[2], 2 * ctrl[1] - ctrl[3]);
+    key("switch_numeric");
     key("7");
     text(activity.plain, "7");
     key("switch_greekmath");
@@ -1963,7 +1992,7 @@ public final class PinyinSmokeTest extends Instrumentation
     key("switch_text");
     key("n");
     text(activity.plain, "7n");
-    passed("Ctrl corner opens numbers, symbols and return to the same editor through real touches");
+    passed("123 opens numbers, symbols and return to the same editor through real touches");
   }
 
   private void clipboardChecks() throws Exception
@@ -1992,25 +2021,21 @@ public final class PinyinSmokeTest extends Instrumentation
     onMain(() -> { ClipboardHistoryService.set_history_enabled(false);
       cm.setPrimaryClip(android.content.ClipData.newPlainText("test","A plain current clip")); return null; });
     idle();
-    int clipboardHeight = onMain(() -> {
-      View keys = keyboard();
-      return Math.max(new KeyboardUi(keys.getContext()).dp(280), ((View)keys.getParent()).getHeight());
-    });
-    openClipboardFromMode();
+    int clipboardHeight = onMain(() -> keyboardContainer().getHeight());
+    openClipboard();
     await("clipboard panel", () -> clipboard()!=null && clipboard().isShown());
     await("clipboard preserves its requested height", () -> clipboard().getHeight() == clipboardHeight);
-    String optionsLabel = onMain(() -> clipboard().getContext().getString(R.string.ux_clipboard_options));
-    String rememberLabel = onMain(() -> clipboard().getContext().getString(R.string.ux_clipboard_remember));
-    View options = onMain(() -> findDescription(clipboard(), optionsLabel));
-    tap(options);
-    menuText(rememberLabel);
-    await("clipboard recording enabled from menu", () -> Config.globalConfig().clipboard_history_enabled);
-    tap(options);
-    menuText(rememberLabel);
-    await("clipboard recording disabled from menu", () -> !Config.globalConfig().clipboard_history_enabled);
+    tapClipIcon(R.string.ux_clipboard_options);
+    tapClipLabel(R.string.ux_clipboard_remember);
+    await("clipboard recording enabled from settings", () -> Config.globalConfig().clipboard_history_enabled);
+    tapClipLabel(R.string.ux_clipboard_remember);
+    await("clipboard recording disabled from settings", () -> !Config.globalConfig().clipboard_history_enabled);
+    tapClipIcon(R.string.ux_clipboard);
+    View repeat = onMain(() -> (View)field(clipboard(), "repeatPaste"));
+    if (!onMain(repeat::isSelected)) tap(repeat);
     tap(onMain(() -> findText(clipboard(),"A plain current clip")));
     text(activity.plain,"A plain current clip");
-    if(!onMain(() -> clipboard().isShown())) throw new AssertionError("Pasting unexpectedly closed the clipboard panel");
+    if(!onMain(() -> clipboard().isShown())) throw new AssertionError("Repeat paste unexpectedly closed the clipboard panel");
     if(!onMain(() -> service.clear_expired_and_get_history().isEmpty())) throw new AssertionError("Disabled recording saved a clip");
     passed("visible toolbar and whole-card paste work with history recording disabled");
 
@@ -2021,16 +2046,16 @@ public final class PinyinSmokeTest extends Instrumentation
       return findDescription((View)clip.getParent(), clip.getContext().getString(R.string.ux_unpin));
     });
     if (previousPin != null) tap(previousPin);
-    tap(onMain(() -> findDescription(clipboard(),getTargetContext().getString(R.string.ux_pin))));
+    tapClipIcon(R.string.ux_pin);
     if(!onMain(() -> "A plain current clip".equals(service.current_text()))) throw new AssertionError("Pinning erased the system clipboard");
     tap(onMain(() -> (View)field(clipboard(),"pinnedTab")));
     tap(onMain(() -> findText(clipboard(),"A plain current clip")));
     text(activity.plain,"A plain current clipA plain current clip");
-    tap(onMain(() -> findDescription(clipboard(),getTargetContext().getString(R.string.ux_clip_actions))));
-    menuText(getTargetContext().getString(R.string.ux_preview));
-    menuText(getTargetContext().getString(android.R.string.cancel));
-    tap(onMain(() -> findDescription(clipboard(),getTargetContext().getString(R.string.ux_clip_actions))));
-    menuText(getTargetContext().getString(R.string.ux_delete));
+    tapClipIcon(R.string.ux_clip_actions);
+    await("preview", () -> findText(clipboard(), getTargetContext().getString(R.string.ux_preview)) != null);
+    tapClipIcon(R.string.ux_clipboard);
+    tapClipIcon(R.string.ux_clip_actions);
+    tapClipIcon(R.string.ux_delete);
     if(onMain(() -> ((java.util.List<?>)field(clipboard(),"pins")).contains("A plain current clip"))) throw new AssertionError("Pin was not removed");
     onMain(() -> {
       View undo = (View)field(clipboard(), "undoButton");
@@ -2054,14 +2079,14 @@ public final class PinyinSmokeTest extends Instrumentation
     passed("pin, repeated paste, delete and undo through visible touch controls");
 
     tap(onMain(() -> (View)field(clipboard(),"recentTab")));
-    tap(onMain(() -> findDescription(clipboard(),getTargetContext().getString(R.string.ux_clip_actions))));
-    menuText(getTargetContext().getString(R.string.ux_delete));
+    tapClipIcon(R.string.ux_clip_actions);
+    tapClipIcon(R.string.ux_delete);
     if(onMain(() -> service.current_text()!=null)) throw new AssertionError("Explicit delete left the current clip visible");
     tap(onMain(() -> (View)field(clipboard(),"undoButton")));
     if(!onMain(() -> service.clear_expired_and_get_history().contains("A plain current clip"))) throw new AssertionError("Undo failed for recent clip");
-    tap(onMain(() -> findDescription(clipboard(),getTargetContext().getString(R.string.ux_clipboard_options))));
-    menuText(getTargetContext().getString(R.string.ux_clear));
-    menuText(getTargetContext().getString(R.string.ux_clear));
+    tapClipIcon(R.string.ux_clipboard_options);
+    tapClipLabel(R.string.ux_clear);
+    tapClipLabel(R.string.ux_clear);
     if(!onMain(() -> service.clear_expired_and_get_history().isEmpty())) throw new AssertionError("Clear did not clear history");
     if(!onMain(() -> ((java.util.List<?>)field(clipboard(),"pins")).contains("A plain current clip"))) throw new AssertionError("Clear erased a pin");
     passed("delete-current and confirmed clear preserve pinned snippets");
@@ -2072,7 +2097,7 @@ public final class PinyinSmokeTest extends Instrumentation
       service.add_clip("Could you send me the updated version? Thank you!"); return null; });
     idle();
     screenshot("clipboard-light.png");
-    tap(onMain(() -> findText(clipboard(),getTargetContext().getString(R.string.ux_keyboard))));
+    tapClipIcon(R.string.ux_keyboard);
     await("return to keyboard", () -> keyboard().isShown());
     clear(); nineKey(true); nineKeys("64426");
     screenshot("nine-key-light.png");
@@ -2082,10 +2107,10 @@ public final class PinyinSmokeTest extends Instrumentation
     screenshot("nine-key-dark.png");
     key("space");
     text(activity.plain, "你好");
-    openClipboardFromMode();
+    openClipboard();
     await("dark clipboard panel", () -> clipboard().isShown());
     screenshot("clipboard-dark.png");
-    tap(onMain(() -> findText(clipboard(),getTargetContext().getString(R.string.ux_keyboard))));
+    tapClipIcon(R.string.ux_keyboard);
     passed("light/dark surfaces and clipboard return preserve editor focus");
   }
 
@@ -2177,7 +2202,7 @@ public final class PinyinSmokeTest extends Instrumentation
       throw new IllegalArgumentException("Unknown microphone case: " + voiceMicrophoneCase);
     clear();
     type("nihao");
-    key("voice_typing");
+    toggleVoice();
     text(activity.plain, "你好");
     Object run = awaitRecording();
     juloo.keyboard2.doubao.DoubaoAsrClient.Listener listener =
@@ -2199,26 +2224,26 @@ public final class PinyinSmokeTest extends Instrumentation
     if (!onMain(() -> voice().isActive()) || (Boolean)field(run, "stopRequested"))
       throw new AssertionError("The second sentence stopped tap recording");
     passed("sentence-end replies keep real microphone capture active and append the next sentence");
-    key("voice_typing");
+    toggleVoice();
     await("microphone stop and final result", () -> !voice().isActive());
     await("recorder release", () -> field(run, "recorder") == null);
     passed("tap starts real microphone capture and a second tap releases it");
 
-    float[] point = onMain(() -> keyPoint("voice_typing", false));
+    float[] point = onMain(() -> keyPoint("space", false));
     long down = SystemClock.uptimeMillis();
     injectTouch(down, MotionEvent.ACTION_DOWN, point[0], point[1]);
     Object held = awaitRecording();
     injectTouch(down, MotionEvent.ACTION_UP, point[0], point[1]);
     await("voice hold release", () -> !voice().isActive());
     await("held recorder release", () -> field(held, "recorder") == null);
-    passed("holding the microphone records until the finger is released");
+    passed("holding Space records until the finger is released");
 
     cancelMicrophoneInput();
   }
 
   private void cancelMicrophoneInput() throws Exception
   {
-    key("voice_typing");
+    toggleVoice();
     Object cancelled = awaitRecording();
     type("a");
     await("manual typing cancels voice", () -> !voice().isActive());
@@ -2231,7 +2256,7 @@ public final class PinyinSmokeTest extends Instrumentation
   private void checkVoiceWhileConnecting(boolean cancel) throws Exception
   {
     clear();
-    key("voice_typing");
+    toggleVoice();
     Object run = onMain(() -> field(voice(), "activeRun"));
     if (run == null) throw new AssertionError("Voice did not start");
     long stopAt = SystemClock.elapsedRealtime() + 700;
@@ -2244,7 +2269,7 @@ public final class PinyinSmokeTest extends Instrumentation
       SystemClock.sleep(20);
     }
     if (cancel) type("a");
-    else key("voice_typing");
+    else toggleVoice();
     long framesAtStop = (Long)field(run, "audioFramesSent");
     if (!(Boolean)field(run, "stopRequested") || framesAtStop != 0)
       throw new AssertionError("ASR was already sending audio at stop, frames=" + framesAtStop);
@@ -2401,7 +2426,7 @@ public final class PinyinSmokeTest extends Instrumentation
   private void measureVoiceStatusLayout() throws Exception
   {
     clear();
-    float[] idleKey = onMain(() -> keyPoint("voice_typing", false));
+    float[] idleKey = onMain(() -> keyPoint("space", false));
     DoubaoVoiceInput.Host receiver = onMain(() -> (DoubaoVoiceInput.Host)field(voice(), "host"));
     StringBuilder clipped = new StringBuilder();
     try
@@ -2417,8 +2442,8 @@ public final class PinyinSmokeTest extends Instrumentation
           Rect visible = new Rect();
           if (!status.isShown() || !status.getGlobalVisibleRect(visible) || layout == null)
             throw new AssertionError("Voice label is not visible for " + state);
-          if (!java.util.Arrays.equals(idleKey, keyPoint("voice_typing", false)))
-            throw new AssertionError("Voice label moved the microphone key for " + state);
+          if (!java.util.Arrays.equals(idleKey, keyPoint("space", false)))
+            throw new AssertionError("Voice label moved the Space key for " + state);
           int lines = layout.getLineCount();
           int ellipsis = 0;
           for (int line = 0; line < lines; line++) ellipsis += layout.getEllipsisCount(line);
@@ -2436,7 +2461,7 @@ public final class PinyinSmokeTest extends Instrumentation
         sendStatus(0, measured);
       }
       if (clipped.length() != 0) throw new AssertionError("Voice status text clipped:" + clipped);
-      passed("all three voice states are fully visible with fixed microphone key coordinates");
+      passed("all three voice states are fully visible with fixed Space key coordinates");
     }
     finally { onMain(() -> { receiver.onVoiceStateChanged(DoubaoVoiceInput.State.IDLE); return null; }); }
     type("ni");
@@ -2453,8 +2478,8 @@ public final class PinyinSmokeTest extends Instrumentation
     AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
     info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
     getUiAutomation().setServiceInfo(info);
-    float[] voiceKey = onMain(() -> keyPoint("voice_typing", false));
-    key("voice_typing");
+    float[] voiceKey = onMain(() -> keyPoint("space", false));
+    toggleVoice();
     Object run = onMain(() -> field(voice(), "activeRun"));
     if (run == null) throw new AssertionError("Voice did not start");
     long deadline = SystemClock.elapsedRealtime() + 650;
@@ -2469,7 +2494,7 @@ public final class PinyinSmokeTest extends Instrumentation
     boolean recording = recorder != null
         && recorder.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING;
     long sent = (Long)field(run, "audioFramesSent");
-    float[] activeVoiceKey = onMain(() -> keyPoint("voice_typing", false));
+    float[] activeVoiceKey = onMain(() -> keyPoint("space", false));
     int keyboardTop = onMain(() -> {
       int[] position = new int[2];
       keyboard().getLocationOnScreen(position);
@@ -2477,12 +2502,12 @@ public final class PinyinSmokeTest extends Instrumentation
     });
     if (tapToStop && prompt != null)
     {
-      key("voice_typing");
-      await("recognition status after tapping the microphone again",
+      toggleVoice();
+      await("recognition status after tapping finish",
           () -> voiceStatusBounds(recognizing) != null);
       if (!(Boolean)field(run, "stopRequested") || voiceStatusBounds(listening) != null)
         throw new AssertionError("The listening status continued after stopping the microphone");
-      passed("the fixed microphone key stops recording and updates the finishing status");
+      passed("the finish button stops recording and updates the finishing status");
     }
     type("a");
     await("release microphone after dismissing the prompt", () -> field(run, "recorder") == null);
@@ -2534,19 +2559,31 @@ public final class PinyinSmokeTest extends Instrumentation
     idle();
   }
 
+  private void toggleVoice() throws Exception
+  {
+    if (onMain(() -> voice().isActive()))
+      tap(onMain(() -> (View)field(candidatesView(), "stopVoice")));
+    else if (onMain(() -> ((PinyinCandidatesView)candidatesView()).toolbar.isShown()))
+      tapTool(R.string.key_descr_voice_typing);
+    else
+    {
+      // While candidates occupy the toolbar, swipe northeast on Space.
+      float[] point = onMain(() -> keyPoint("space", false));
+      swipe(point[0], point[1], point[0] + point[1] - point[3], point[3]);
+    }
+  }
+
   private void chinese(boolean enabled) throws Exception
   {
     if (onMain(() -> ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isChinese()) != enabled)
     {
-      boolean phone = onMain(() -> ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isChinese()
-          && ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isNineKey());
-      if (phone) key("switch_pinyin");
+      if (!enabled) key("switch_pinyin");
       else
       {
         float[] point = onMain(() -> keyPoint("ctrl", true));
         swipe(point[0], point[1], point[2], point[3]);
       }
-      await("Ctrl northwest language switch", () ->
+      await("language switch", () ->
           ((KeyEventHandler)Config.globalConfig().handler)._pinyin.isChinese() == enabled);
     }
   }
@@ -2737,9 +2774,14 @@ public final class PinyinSmokeTest extends Instrumentation
     return (Keyboard2View)field(service, "_keyboard_layout_view");
   }
 
+  private View keyboardContainer() throws Exception
+  {
+    return (View)candidatesView().getParent();
+  }
+
   private View candidatesView() throws Exception
   {
-    return ((View)keyboard().getParent()).findViewById(R.id.pinyin_candidates_view);
+    return keyboard().getRootView().findViewById(R.id.pinyin_candidates_view);
   }
 
   private static Object field(Object object, String name) throws Exception

@@ -14,6 +14,10 @@
     <attr name="colorKeyAction" format="color"/>
     <attr name="colorKeySpaceBar" format="color"/>
     <attr name="minimumKeyGap" format="dimension"/>
+    <attr name="colorKeyEdge" format="color"/>
+    <attr name="colorKeyHint" format="color"/>
+    <attr name="colorKeyPrimary" format="color"/>
+    <attr name="colorToolSurface" format="color"/>
     <!-- Label colors -->
     <attr name="colorLabel" format="color"/>
     <attr name="colorLabelPressed" format="color"/> <!-- defaults to colorLabel -->
@@ -376,6 +380,10 @@
   <style name="SoftLight" parent="Light">
     <item name="colorKeyboard">@color/ui_light_background</item>
     <item name="colorKey">@color/ui_light_surface</item>
+    <item name="colorKeyEdge">@color/ui_light_key_edge</item>
+    <item name="colorKeyHint">@color/ui_light_key_hint</item>
+    <item name="colorKeyPrimary">@color/ui_light_accent_fill</item>
+    <item name="colorToolSurface">@color/ui_light_surface</item>
     <item name="colorKeyAction">@color/ui_light_surface_muted</item>
     <item name="colorKeySpaceBar">@color/ui_light_surface</item>
     <item name="colorKeyActivated">@color/ui_light_surface_pressed</item>
@@ -389,15 +397,19 @@
     <item name="emoji_key_bg">@color/ui_light_background</item>
     <item name="emoji_key_text">@color/ui_light_text</item>
     <item name="clipboard_divider_color">@color/ui_light_border</item>
-    <item name="keyBorderRadius">10dp</item>
+    <item name="keyBorderRadius">6dp</item>
     <item name="keyBorderWidth">0dp</item>
-    <item name="minimumKeyGap">3dp</item>
+    <item name="minimumKeyGap">5dp</item>
   </style>
   <style name="SoftDark" parent="Dark">
     <item name="colorKeyboard">@color/ui_dark_background</item>
-    <item name="colorKey">@color/ui_dark_surface</item>
+    <item name="colorKey">@color/ui_dark_key</item>
+    <item name="colorKeyEdge">@color/ui_dark_key_edge</item>
+    <item name="colorKeyHint">@color/ui_dark_key_hint</item>
+    <item name="colorKeyPrimary">@color/ui_dark_accent_fill</item>
+    <item name="colorToolSurface">@color/ui_dark_surface</item>
     <item name="colorKeyAction">@color/ui_dark_surface_muted</item>
-    <item name="colorKeySpaceBar">@color/ui_dark_surface</item>
+    <item name="colorKeySpaceBar">@color/ui_dark_key</item>
     <item name="colorKeyActivated">@color/ui_dark_surface_pressed</item>
     <item name="colorLabel">@color/ui_dark_text</item>
     <item name="colorLabelPressed">@color/ui_dark_text</item>
@@ -409,8 +421,8 @@
     <item name="emoji_key_bg">@color/ui_dark_background</item>
     <item name="emoji_key_text">@color/ui_dark_text</item>
     <item name="clipboard_divider_color">@color/ui_dark_border</item>
-    <item name="keyBorderRadius">10dp</item>
+    <item name="keyBorderRadius">6dp</item>
     <item name="keyBorderWidth">0dp</item>
-    <item name="minimumKeyGap">3dp</item>
+    <item name="minimumKeyGap">5dp</item>
   </style>
 </resources>

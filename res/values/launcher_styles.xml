@@ -1,42 +1,203 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="LauncherTitle">
+  <color name="settings_canvas">#F5F6F8</color>
+  <color name="settings_divider">#EDEEF1</color>
+  <color name="settings_chevron">#969BA5</color>
+  <color name="settings_muted">#6F7580</color>
+  <color name="settings_inactive">#DADCDF</color>
+  <color name="settings_ripple">#16343E53</color>
+  <dimen name="settings_inset">16dp</dimen>
+  <dimen name="settings_radius">14dp</dimen>
+  <style name="SettingsPage" parent="appTheme">
+    <item name="android:windowActionBar">false</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowBackground">@color/settings_canvas</item>
+    <item name="android:statusBarColor">@color/settings_canvas</item>
+    <item name="android:navigationBarColor">@color/settings_canvas</item>
+    <item name="android:preferenceStyle">@style/SettingsItem</item>
+    <item name="android:preferenceScreenStyle">@style/SettingsChoice</item>
+    <item name="android:dialogPreferenceStyle">@style/SettingsChoice</item>
+    <item name="android:checkBoxPreferenceStyle">@style/SettingsToggle</item>
+    <item name="android:preferenceCategoryStyle">@style/SettingsGroup</item>
+    <item name="android:colorControlActivated">@color/app_accent</item>
+    <item name="android:colorControlHighlight">@color/settings_ripple</item>
+    <item name="android:alertDialogTheme">@style/SettingsDialog</item>
+  </style>
+  <style name="SettingsDialogBase" parent="@android:style/Theme.Material.Light.Dialog.Alert"/>
+  <style name="SettingsDialog" parent="SettingsDialogBase">
+    <item name="android:colorBackground">@color/app_surface</item>
+    <item name="android:dialogCornerRadius">20dp</item>
+    <item name="android:backgroundDimAmount">0.38</item>
+    <item name="android:colorAccent">@color/app_accent_text</item>
+    <item name="android:colorControlActivated">@color/app_accent_text</item>
+    <item name="android:colorControlNormal">@color/settings_muted</item>
+    <item name="android:textColorPrimary">@color/app_text</item>
+    <item name="android:textColorSecondary">@color/settings_muted</item>
+  </style>
+  <style name="SettingsItem">
+    <item name="android:layout">@layout/settings_item</item>
+  </style>
+  <style name="SettingsChoice">
+    <item name="android:layout">@layout/settings_choice</item>
+    <item name="android:negativeButtonText">@android:string/cancel</item>
+  </style>
+  <style name="SettingsToggle" parent="SettingsItem">
+    <item name="android:widgetLayout">@layout/settings_toggle</item>
+  </style>
+  <style name="SettingsGroup">
+    <item name="android:layout">@layout/settings_group</item>
+    <item name="android:selectable">false</item>
+  </style>
+
+  <style name="SettingsBarTitle">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_gravity">center</item>
+    <item name="android:gravity">center</item>
+    <item name="android:layout_marginStart">60dp</item>
+    <item name="android:layout_marginEnd">60dp</item>
+    <item name="android:paddingTop">10dp</item>
+    <item name="android:paddingBottom">10dp</item>
     <item name="android:textColor">@color/app_text</item>
-    <item name="android:textSize">20sp</item>
+    <item name="android:textSize">17sp</item>
     <item name="android:fontFamily">sans-serif-medium</item>
   </style>
-  <style name="LauncherSection">
+  <style name="SettingsGroupTitle">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:textColor">@color/app_text</item>
-    <item name="android:textSize">16sp</item>
-    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:paddingStart">8dp</item>
+    <item name="android:paddingEnd">8dp</item>
+    <item name="android:paddingTop">18dp</item>
+    <item name="android:paddingBottom">8dp</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/settings_muted</item>
+    <item name="android:accessibilityHeading">true</item>
   </style>
-  <style name="LauncherBody">
+  <style name="SettingsRow">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:textColor">@color/app_secondary</item>
-    <item name="android:textSize">14sp</item>
-    <item name="android:lineSpacingExtra">3dp</item>
-  </style>
-  <style name="LauncherLink">
-    <item name="android:layout_width">match_parent</item>
-    <item name="android:layout_height">wrap_content</item>
-    <item name="android:minHeight">48dp</item>
+    <item name="android:minHeight">54dp</item>
     <item name="android:gravity">center_vertical</item>
-    <item name="android:background">?android:attr/selectableItemBackground</item>
-    <item name="android:textColor">@color/app_accent_text</item>
+    <item name="android:paddingStart">@dimen/settings_inset</item>
+    <item name="android:paddingEnd">@dimen/settings_inset</item>
+    <item name="android:paddingTop">12dp</item>
+    <item name="android:paddingBottom">12dp</item>
+  </style>
+  <style name="SettingsLabel">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textColor">@color/settings_label</item>
     <item name="android:textSize">16sp</item>
-    <item name="android:fontFamily">sans-serif-medium</item>
-    <item name="android:paddingVertical">10dp</item>
+  </style>
+  <style name="SettingsDetail">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textColor">@color/settings_detail</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:lineSpacingExtra">2dp</item>
+  </style>
+  <style name="SettingsAction" parent="SettingsLabel">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:gravity">center</item>
+    <item name="android:background">@drawable/settings_touch</item>
+    <item name="android:textColor">@color/app_accent_text</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:minWidth">48dp</item>
+    <item name="android:paddingStart">12dp</item>
+    <item name="android:paddingEnd">12dp</item>
+  </style>
+  <style name="SettingsIcon">
+    <item name="android:layout_width">48dp</item>
+    <item name="android:layout_height">48dp</item>
+    <item name="android:padding">12dp</item>
+    <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+    <item name="android:tint">@color/app_text</item>
+  </style>
+  <style name="SettingsDivider">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">1px</item>
+    <item name="android:layout_marginStart">@dimen/settings_inset</item>
+    <item name="android:layout_marginEnd">@dimen/settings_inset</item>
+    <item name="android:background">@color/settings_divider</item>
+  </style>
+  <style name="LauncherLink" parent="SettingsRow">
+    <item name="android:background">@drawable/settings_touch</item>
+    <item name="android:textColor">@color/settings_label</item>
+    <item name="android:textSize">16sp</item>
+    <item name="android:textAllCaps">false</item>
+    <item name="android:fontFamily">sans-serif</item>
+    <item name="android:gravity">start|center_vertical</item>
+    <item name="android:drawableEnd">@drawable/settings_external</item>
+    <item name="android:drawablePadding">8dp</item>
+    <item name="android:stateListAnimator">@null</item>
   </style>
   <style name="LauncherGestureRow">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:orientation">horizontal</item>
     <item name="android:gravity">center_vertical</item>
-    <item name="android:paddingVertical">8dp</item>
+    <item name="android:paddingEnd">@dimen/settings_inset</item>
+  </style>
+  <style name="LauncherGestureText" parent="SettingsDetail">
+    <item name="android:paddingStart">@dimen/settings_inset</item>
+    <item name="android:paddingEnd">@dimen/settings_inset</item>
+    <item name="android:paddingBottom">12dp</item>
+  </style>
+  <style name="LauncherGestureDemo">
+    <item name="android:layout_width">82dp</item>
+    <item name="android:layout_height">88dp</item>
+    <item name="android:importantForAccessibility">no</item>
+  </style>
+  <style name="SettingsLayoutOption">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">match_parent</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:gravity">center</item>
+    <item name="android:paddingTop">14dp</item>
+    <item name="android:paddingBottom">10dp</item>
+    <item name="android:drawablePadding">10dp</item>
+    <item name="android:drawableTint">@color/settings_selection</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:textColor">@color/settings_selection</item>
+    <item name="android:background">@drawable/settings_layout_choice</item>
+    <item name="android:focusable">true</item>
+  </style>
+  <style name="SettingsStep">
+    <item name="android:layout_width">48dp</item>
+    <item name="android:layout_height">48dp</item>
+    <item name="android:textSize">22sp</item>
+    <item name="android:textColor">@color/settings_label</item>
+    <item name="android:fontFamily">sans-serif</item>
+    <item name="android:padding">0dp</item>
+    <item name="android:gravity">center</item>
+    <item name="android:background">@drawable/settings_touch</item>
+    <item name="android:stateListAnimator">@null</item>
+  </style>
+  <style name="SettingsSearch">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">48dp</item>
+    <item name="android:layout_marginStart">@dimen/settings_inset</item>
+    <item name="android:layout_marginEnd">@dimen/settings_inset</item>
+    <item name="android:layout_marginBottom">8dp</item>
+    <item name="android:iconifiedByDefault">false</item>
+    <item name="android:queryBackground">@null</item>
+    <item name="android:searchIcon">@drawable/settings_search</item>
+    <item name="android:closeIcon">@drawable/settings_clear</item>
+    <item name="android:background">@drawable/launcher_card</item>
+    <item name="android:importantForAutofill">no</item>
+  </style>
+  <style name="SettingsEmpty" parent="SettingsDetail">
+    <item name="android:padding">24dp</item>
+    <item name="android:gravity">center</item>
+    <item name="android:text">@string/settings_no_results</item>
+    <item name="android:visibility">gone</item>
+  </style>
+  <style name="SettingsDictionaryList">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:divider">@drawable/settings_line</item>
+    <item name="android:dividerPadding">@dimen/settings_inset</item>
+    <item name="android:showDividers">middle</item>
+    <item name="android:background">@drawable/launcher_card</item>
   </style>
 </resources>

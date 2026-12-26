@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:hardwareAccelerated="false" android:background="?attr/colorKeyboard">
-  <HorizontalScrollView android:layout_width="match_parent" android:layout_height="48dp" android:scrollbars="none" android:fillViewport="false">
-    <juloo.keyboard2.EmojiGroupButtonsBar android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="48dp"/>
-  </HorizontalScrollView>
-  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="48dp">
-    <juloo.keyboard2.EmojiGridView android:id="@+id/emoji_grid" android:layout_width="match_parent" android:layout_height="match_parent" android:numColumns="auto_fit" android:columnWidth="48dp" android:stretchMode="columnWidth" android:background="?attr/colorKeyboard"/>
-    <ScrollView android:id="@+id/emoji_empty_state" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:focusable="false" android:visibility="gone">
-      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="24dp">
-        <TextView android:id="@+id/emoji_empty_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/emoji_recent_empty_title" android:textSize="20sp"/>
-        <TextView android:id="@+id/emoji_empty_description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/emoji_recent_empty_description" android:textSize="14sp"/>
-        <TextView android:id="@+id/emoji_browse" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="48dp" android:layout_marginTop="16dp" android:paddingLeft="16dp" android:paddingRight="16dp" android:gravity="center" android:text="@string/emoji_browse_smileys" android:textSize="16sp" android:clickable="true" android:focusable="false"/>
+<juloo.keyboard2.EmojiPaneView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layoutDirection="ltr" android:background="?attr/colorKeyboard">
+  <juloo.keyboard2.EmojiGroupButtonsBar android:id="@+id/emoji_groups"
+      android:layout_width="match_parent" android:layout_height="48dp"/>
+  <FrameLayout android:id="@+id/emoji_body"
+      android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <juloo.keyboard2.EmojiGridView android:id="@+id/emoji_grid"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:paddingLeft="3dp" android:paddingRight="3dp" android:stretchMode="columnWidth"
+        android:listSelector="@android:color/transparent" android:scrollbars="none"/>
+    <ScrollView android:id="@+id/emoji_empty_state" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:fillViewport="true"
+        android:focusable="false" android:visibility="gone">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:orientation="vertical" android:gravity="center" android:padding="8dp">
+        <TextView android:id="@+id/emoji_empty_title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:gravity="center" android:textSize="16sp"/>
+        <TextView android:id="@+id/emoji_empty_description" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:gravity="center" android:textSize="13sp"/>
+        <TextView android:id="@+id/emoji_browse" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="44dp" android:layout_marginTop="10dp"
+            android:paddingLeft="16dp" android:paddingRight="16dp" android:gravity="center"
+            android:textSize="15sp" android:focusable="false"/>
       </LinearLayout>
     </ScrollView>
   </FrameLayout>
-  <juloo.keyboard2.Keyboard2View layout="@xml/emoji_bottom_row" android:layout_width="fill_parent" android:layout_height="wrap_content" android:background="?attr/emoji_key_bg"/>
-</LinearLayout>
+  <juloo.keyboard2.Keyboard2View android:id="@+id/emoji_controls"
+      android:layout_width="match_parent" android:layout_height="wrap_content"/>
+</juloo.keyboard2.EmojiPaneView>

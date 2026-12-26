@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsRow" android:baselineAligned="false" android:paddingTop="0dp" android:paddingBottom="0dp">
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+      android:layout_weight="1" android:orientation="vertical" android:paddingTop="12dp" android:paddingBottom="12dp">
+    <TextView android:id="@android:id/title" style="@style/SettingsLabel"/>
+    <TextView android:id="@android:id/summary" style="@style/SettingsDetail"
+        android:layout_marginTop="4dp" android:textSize="13sp"/>
+  </LinearLayout>
+  <FrameLayout android:id="@android:id/widget_frame" android:layout_width="wrap_content"
+      android:layout_height="wrap_content" android:layout_marginStart="12dp"/>
+</LinearLayout>

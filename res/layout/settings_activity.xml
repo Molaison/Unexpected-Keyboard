@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true"
+    android:focusableInTouchMode="true" android:background="@color/settings_canvas">
+  <include layout="@layout/settings_header"/>
+  <juloo.keyboard2.prefs.SettingsSearch android:id="@+id/settings_search"
+      style="@style/SettingsSearch" android:visibility="gone"/>
+  <juloo.keyboard2.prefs.SettingsListView android:id="@android:id/list"
+      android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+      android:paddingStart="@dimen/settings_inset" android:paddingEnd="@dimen/settings_inset"
+      android:paddingTop="4dp" android:paddingBottom="24dp" android:clipToPadding="false"
+      android:divider="@null" android:scrollbarStyle="outsideOverlay" android:listSelector="@drawable/settings_touch"/>
+  <EditText android:id="@+id/settings_editor" android:layout_width="match_parent"
+      android:layout_height="wrap_content" android:minHeight="48dp" android:maxLines="2"
+      android:paddingStart="@dimen/settings_inset" android:paddingEnd="@dimen/settings_inset"
+      android:background="@color/app_surface" android:hint="@string/launcher_try_hint"
+      android:textColorHint="@color/settings_muted" android:textColor="@color/app_text"
+      android:textSize="16sp" android:inputType="textCapSentences|textMultiLine"
+      android:importantForAutofill="no" android:visibility="gone"/>
+</LinearLayout>

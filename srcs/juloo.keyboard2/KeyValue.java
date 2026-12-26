@@ -10,6 +10,7 @@ public final class KeyValue implements Comparable<KeyValue>
     CONFIG,
     SWITCH_TEXT,
     SWITCH_NUMERIC,
+    SWITCH_SYMBOLS,
     SWITCH_EMOJI,
     SWITCH_BACK_EMOJI,
     SWITCH_CLIPBOARD,
@@ -194,6 +195,12 @@ public final class KeyValue implements Comparable<KeyValue>
   public Event getEvent()
   {
     return Event.values()[(_code & VALUE_BITS)];
+  }
+
+  public boolean isPinyinDigit()
+  {
+    return getKind() == Kind.Event && getEvent().compareTo(Event.PINYIN_2) >= 0
+        && getEvent().compareTo(Event.PINYIN_9) <= 0;
   }
 
   /** Defined only when [getKind() == Kind.Modifier]. */
@@ -647,6 +654,7 @@ public final class KeyValue implements Comparable<KeyValue>
       case "config": return CONFIG;
       case "switch_text": return eventKey("ABC", Event.SWITCH_TEXT, FLAG_SMALLER_FONT);
       case "switch_numeric": return eventKey("123+", Event.SWITCH_NUMERIC, FLAG_SMALLER_FONT);
+      case "switch_symbols": return eventKey("#+=", Event.SWITCH_SYMBOLS, FLAG_SMALLER_FONT);
       case "switch_emoji": return eventKey(0xE001, Event.SWITCH_EMOJI, FLAG_SMALLER_FONT);
       case "switch_back_emoji": return eventKey("ABC", Event.SWITCH_BACK_EMOJI, 0);
       case "switch_clipboard": return eventKey(0xE017, Event.SWITCH_CLIPBOARD, 0);
@@ -701,8 +709,8 @@ public final class KeyValue implements Comparable<KeyValue>
       case "f8": return keyeventKey("F8", KeyEvent.KEYCODE_F8, 0);
       case "f9": return keyeventKey("F9", KeyEvent.KEYCODE_F9, 0);
       case "f10": return keyeventKey("F10", KeyEvent.KEYCODE_F10, 0);
-      case "f11": return keyeventKey("F11", KeyEvent.KEYCODE_F11, FLAG_SMALLER_FONT);
-      case "f12": return keyeventKey("F12", KeyEvent.KEYCODE_F12, FLAG_SMALLER_FONT);
+      case "f11": return keyeventKey("F11", KeyEvent.KEYCODE_F11, 0);
+      case "f12": return keyeventKey("F12", KeyEvent.KEYCODE_F12, 0);
       case "tab": return keyeventKey(0xE00F, KeyEvent.KEYCODE_TAB, FLAG_SMALLER_FONT);
       case "menu": return keyeventKey("Menu", KeyEvent.KEYCODE_MENU, FLAG_SMALLER_FONT);
       case "scroll_lock": return keyeventKey("Scrl", KeyEvent.KEYCODE_SCROLL_LOCK, FLAG_SMALLER_FONT);

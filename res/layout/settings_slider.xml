@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="14dp" android:paddingBottom="4dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/settings_inset" android:layout_marginEnd="@dimen/settings_inset"
+      android:gravity="center_vertical">
+    <TextView android:id="@android:id/title" style="@style/SettingsLabel" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_marginEnd="10dp"/>
+    <TextView android:id="@+id/settings_value" style="@style/SettingsDetail"
+        android:layout_width="wrap_content" android:textColor="@color/settings_selection"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:gravity="center_vertical" android:baselineAligned="false">
+    <Button android:id="@+id/settings_decrease" style="@style/SettingsStep" android:text="−"/>
+    <SeekBar android:id="@+id/settings_slider"
+        android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+        android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:minHeight="5dp" android:maxHeight="5dp" android:splitTrack="false"
+        android:progressDrawable="@drawable/settings_slider_track"
+        android:thumb="@drawable/settings_slider_thumb"/>
+    <Button android:id="@+id/settings_increase" style="@style/SettingsStep" android:text="+"/>
+  </LinearLayout>
+</LinearLayout>

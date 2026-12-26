@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A regular keyboard layer. Macros use the same modifier handling as typing. -->
+<keyboard bottom_row="false">
+  <row>
+    <key c="f1"/><key c="f2"/><key c="f3"/><key c="f4"/><key c="f5"/><key c="f6"/>
+  </row>
+  <row>
+    <key c="f7"/><key c="f8"/><key c="f9"/><key c="f10"/><key c="f11"/><key c="f12"/>
+  </row>
+  <row>
+    <key c="Home:home" sw="left" nw="M-b:alt,b"/><key c="End:end" se="right" ne="M-f:alt,f"/>
+    <key c="PgUp:page_up" nw="up"/><key c="PgDn:page_down" sw="down"/>
+    <key c="insert"/><key c="Del:delete"/>
+  </row>
+  <row height="0.95">
+    <key width="0.90" role="action" c="switch_text"/>
+    <key width="0.85" role="action" c="ctrl" nw="meta"/>
+    <key width="0.81" role="action" c="alt" nw="fn"/>
+    <key width="0.76" role="action" c="shift"/>
+    <key width="0.86" role="action" c="tab" ne="⇧Tab:shift,tab"/>
+    <key width="0.82" role="action" c="esc"/>
+    <key role="action" c="enter" nw="backspace"/>
+  </row>
+</keyboard>

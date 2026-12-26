@@ -1,213 +1,165 @@
 package juloo.keyboard2;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.text.TextPaint;
 import android.util.AttributeSet;
-import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
+import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-public class EmojiGridView extends GridView
-  implements GridView.OnItemClickListener
+/** A recycled grid. Gaps are drawn inside each key's touch area. */
+public final class EmojiGridView extends GridView
 {
-  public static final int GROUP_LAST_USE = -1;
+  static final int GROUP_LAST_USE = -1;
 
-  private static final String LAST_USE_PREF = "emoji_last_use";
-  private static final int GLYPH_SIZE_SP = 28;
-
-  private List<Emoji> _emojiArray;
-  private HashMap<Emoji, Integer> _lastUsed;
-  private int _group;
-  private int _cell_size;
-  private Runnable _onGroupChanged;
+  private final KeyboardUi ui;
+  private final Theme keys;
+  private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private int minCell, minHeight, cellHeight;
+  private boolean symbols, code;
+  private float labelSize;
 
   public EmojiGridView(Context context, AttributeSet attrs)
   {
     super(context, attrs);
-    Emoji.init(context.getResources());
-    setOnItemClickListener(this);
-    loadLastUsed();
-    updateCellSize();
-    setEmojiGroup((_lastUsed.size() == 0) ? 0 : GROUP_LAST_USE);
+    ui = new KeyboardUi(context);
+    keys = new Theme(context, attrs);
   }
 
   public void setEmojiGroup(int group)
   {
-    _group = group;
-    _emojiArray = (group == GROUP_LAST_USE) ? getLastEmojis() : Emoji.getEmojisByGroup(group);
-    setAdapter(new EmojiAdapter());
-    if (_onGroupChanged != null)
-      _onGroupChanged.run();
+    show(false, group, Emoji.group(getResources(), group));
   }
 
-  public int getEmojiGroup() { return _group; }
-
-  public void setOnGroupChangedListener(Runnable listener) { _onGroupChanged = listener; }
-
-  private void updateCellSize()
+  void show(boolean symbols, int group, List<String> entries)
   {
-    DisplayMetrics metrics = getResources().getDisplayMetrics();
+    this.symbols = symbols;
+    code = symbols && group == SymbolKeys.CODE;
+    updateMetrics();
+    setAdapter(new Glyphs(entries));
+  }
+
+  private void updateMetrics()
+  {
+    labelSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+        symbols ? 21 : 28, getResources().getDisplayMetrics());
     TextPaint paint = new TextPaint();
-    paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, GLYPH_SIZE_SP, metrics));
-    float glyph = Math.max(paint.measureText("\uD83D\uDE00"), paint.getFontMetricsInt(null));
-    _cell_size = Math.max(Math.round(48 * metrics.density),
-        (int)Math.ceil(glyph + 12 * metrics.density));
-    setColumnWidth(_cell_size);
+    paint.setTextSize(labelSize);
+    int width = (int)Math.ceil(paint.measureText(symbols ? "（）" : "😀"));
+    int glyphHeight = paint.getFontMetricsInt(null);
+    minCell = Math.max(ui.dp(44), Math.max(width, glyphHeight) + ui.dp(8));
+    minHeight = Math.max(ui.dp(38), glyphHeight + ui.dp(symbols ? 8 : 4));
+    cellHeight = minCell;
+    setColumnWidth(minCell);
   }
 
   @Override protected void onConfigurationChanged(Configuration config)
   {
     super.onConfigurationChanged(config);
-    updateCellSize();
-    ((EmojiAdapter)getAdapter()).notifyDataSetChanged();
+    updateMetrics();
+    if (getAdapter() != null) ((Glyphs)getAdapter()).notifyDataSetChanged();
   }
 
-  @Override
-  protected void onAttachedToWindow()
+  @Override protected void onMeasure(int widthSpec, int heightSpec)
   {
-    super.onAttachedToWindow();
-    ViewGroup region = (ViewGroup)getParent();
-    View empty = region.findViewById(R.id.emoji_empty_state);
-    setEmptyView(empty);
-    KeyboardUi ui = new KeyboardUi(getContext());
-    TextView title = region.findViewById(R.id.emoji_empty_title);
-    title.setTextColor(ui.text);
-    TextView description = region.findViewById(R.id.emoji_empty_description);
-    description.setTextColor(ui.secondary);
-    TextView browse = region.findViewById(R.id.emoji_browse);
-    browse.setTextColor(ui.accent);
-    ui.touchBackground(browse, ui.surface);
-    browse.setOnClickListener(v -> setEmojiGroup(0));
-  }
-
-  public void onItemClick(AdapterView<?> parent, View v, int pos, long id)
-  {
-    Config config = Config.globalConfig();
-    Integer used = _lastUsed.get(_emojiArray.get(pos));
-    _lastUsed.put(_emojiArray.get(pos), (used == null) ? 1 : used.intValue() + 1);
-    config.handler.key_up(_emojiArray.get(pos).kv(), Pointers.Modifiers.EMPTY);
-    saveLastUsed(); // TODO: opti
-  }
-
-  private List<Emoji> getLastEmojis()
-  {
-    List<Emoji> list = new ArrayList<>(_lastUsed.keySet());
-    Collections.sort(list, new Comparator<Emoji>()
-        {
-          public int compare(Emoji a, Emoji b)
-          {
-            return _lastUsed.get(b) - _lastUsed.get(a);
-          }
-        });
-    return list;
-  }
-
-  private void saveLastUsed()
-  {
-    SharedPreferences.Editor edit;
-    try { edit = emojiSharedPreferences().edit(); }
-    catch (Exception _e) { return; }
-    HashSet<String> set = new HashSet<String>();
-    for (Emoji emoji : _lastUsed.keySet())
-      set.add(String.valueOf(_lastUsed.get(emoji)) + "-" + emoji.kv().getString());
-    edit.putStringSet(LAST_USE_PREF, set);
-    edit.apply();
-  }
-
-  private void loadLastUsed()
-  {
-    _lastUsed = new HashMap<Emoji, Integer>();
-    SharedPreferences prefs;
-    // Storage might not be available (eg. the device is locked), avoid
-    // crashing.
-    try { prefs = emojiSharedPreferences(); }
-    catch (Exception _e) { return; }
-    Set<String> lastUseSet = prefs.getStringSet(LAST_USE_PREF, null);
-    if (lastUseSet != null)
-      for (String emojiData : lastUseSet)
-      {
-        String[] data = emojiData.split("-", 2);
-        Emoji emoji;
-        if (data.length != 2)
-          continue ;
-        emoji = Emoji.getEmojiByString(data[1]);
-        if (emoji == null)
-          continue ;
-        _lastUsed.put(emoji, Integer.valueOf(data[0]));
-      }
-  }
-
-  SharedPreferences emojiSharedPreferences()
-  {
-    return getContext().getSharedPreferences("emoji_last_use", Context.MODE_PRIVATE);
-  }
-
-  static class EmojiView extends TextView
-  {
-    public EmojiView(Context context)
+    int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+    int height = MeasureSpec.getSize(heightSpec);
+    int columns = Math.max(1, width / minCell);
+    if (symbols)
     {
-      super(context);
-      KeyboardUi ui = new KeyboardUi(context);
-      setGravity(Gravity.CENTER);
+      // Groups are arranged in logical rows of six on phones and twelve on wide screens.
+      int max = width < ui.dp(460) ? 6 : width < ui.dp(630) ? 8 : 12;
+      columns = Math.min(max, columns);
+    }
+    setNumColumns(columns);
+    int targetRows = Math.round((float)height / ui.dp(48));
+    int rows = Math.max(1, Math.min(targetRows, height / minHeight));
+    cellHeight = Math.max(minHeight, height / rows);
+    super.onMeasure(widthSpec, heightSpec);
+  }
+
+  private final class Glyphs extends BaseAdapter
+  {
+    private final List<String> items;
+
+    Glyphs(List<String> entries) { items = entries; }
+
+    @Override public int getCount() { return items.size(); }
+    @Override public String getItem(int pos) { return items.get(pos); }
+    @Override public long getItemId(int pos) { return pos; }
+
+    @Override public View getView(int pos, View old, ViewGroup parent)
+    {
+      Cell cell = old == null ? new Cell() : (Cell)old;
+      if (cell.getLayoutParams() == null || cell.getLayoutParams().height != cellHeight)
+        cell.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellHeight));
+      String label = items.get(pos);
+      cell.setText(label);
+      cell.position = pos;
+      cell.setTextSize(TypedValue.COMPLEX_UNIT_PX, symbols && label.length() > 1
+          ? labelSize * .88f : labelSize);
+      cell.setContentDescription(symbols && SymbolKeys.isPair(label)
+          ? getContext().getString(R.string.symbol_pair_label, label) : null);
+      cell.variants = !symbols && Emoji.variants(label) != null;
+      cell.setLongClickable(cell.variants);
+      return cell;
+    }
+  }
+
+  private final class Cell extends TextView
+  {
+    int position;
+    boolean variants;
+
+    Cell()
+    {
+      super(ui.context);
       setTextColor(ui.text);
+      setGravity(Gravity.CENTER);
       setIncludeFontPadding(false);
+      // A scrolling single-line TextView offsets its canvas to centre text.
+      // Keep the custom keycap and variant mark in the visible cell bounds.
+      setMaxLines(1);
+      setTextDirection(TEXT_DIRECTION_LTR);
       setFocusable(false);
-      ui.touchBackground(this, ui.background);
+      // GridView defers clicks and cancels them on the next quick tap. Each
+      // cell owns its tap and variant menu while the grid handles scrolling.
+      setOnClickListener(v -> performItemClick(v, position, position));
+      setOnLongClickListener(v -> getOnItemLongClickListener()
+          .onItemLongClick(EmojiGridView.this, v, position, position));
+      if (code) setTypeface(Typeface.MONOSPACE);
+      if (!symbols) ui.touchBackground(this, ui.background);
     }
 
-    public void setEmoji(Emoji emoji)
+    @Override protected void onDraw(Canvas canvas)
     {
-      setText(emoji.kv().getString());
-    }
-  }
-
-  final class EmojiAdapter extends BaseAdapter
-  {
-    public int getCount()
-    {
-      if (_emojiArray == null)
-        return (0);
-      return (_emojiArray.size());
-    }
-
-    public Object getItem(int pos)
-    {
-      return (_emojiArray.get(pos));
-    }
-
-    public long getItemId(int pos)
-    {
-      return (pos);
-    }
-
-    public View getView(int pos, View convertView, ViewGroup parent)
-    {
-      EmojiView view = (EmojiView)convertView;
-
-      if (view == null)
-        view = new EmojiView(getContext());
-      ViewGroup.LayoutParams params = view.getLayoutParams();
-      if (params == null || params.height != _cell_size)
-        view.setLayoutParams(new android.widget.AbsListView.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, _cell_size));
-      view.setTextSize(GLYPH_SIZE_SP);
-      view.setEmoji(_emojiArray.get(pos));
-      return view;
+      if (symbols)
+      {
+        float x = ui.dp(2.5f), y = ui.dp(3), r = keys.keyBorderRadius, bottom = getHeight() - y;
+        if (keys.keyDepth > 0)
+        {
+          fill.setColor(keys.colorKeyEdge);
+          canvas.drawRoundRect(x, y + keys.keyDepth, getWidth() - x, bottom, r, r, fill);
+        }
+        fill.setColor(isPressed() ? ui.pressed : keys.colorKey);
+        canvas.drawRoundRect(x, y, getWidth() - x, bottom - keys.keyDepth, r, r, fill);
+      }
+      super.onDraw(canvas);
+      if (variants)
+      {
+        fill.setColor(ui.secondary);
+        canvas.drawCircle(getWidth() - ui.dp(6), getHeight() - ui.dp(6), ui.dp(1.5f), fill);
+      }
     }
   }
 }

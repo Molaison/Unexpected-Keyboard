@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:focusableInTouchMode="true" android:paddingTop="16dp">
+  <juloo.keyboard2.prefs.SettingsSearch android:id="@+id/settings_search"
+      style="@style/SettingsSearch" android:background="@drawable/launcher_try_background"/>
+  <ListView android:id="@+id/settings_results" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:choiceMode="singleChoice" android:divider="@null"/>
+  <TextView android:id="@+id/settings_empty" style="@style/SettingsEmpty"/>
+</LinearLayout>

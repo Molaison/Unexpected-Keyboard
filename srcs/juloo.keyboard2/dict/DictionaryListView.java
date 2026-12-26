@@ -20,6 +20,7 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import juloo.cdict.Cdict;
@@ -80,6 +81,20 @@ public class DictionaryListView extends LinearLayout
       .inflate(R.layout.dictionary_download_item, this, false);
     _dict_views.add(this.new DictView(v, ds, i));
     addView(v);
+  }
+
+  /** Also match the language in the device locale, e.g. 英语 for English. */
+  boolean filter(String query)
+  {
+    boolean found = false;
+    for (DictView item : _dict_views)
+    {
+      boolean visible = item.searchText.contains(query);
+      item.row.setVisibility(visible ? VISIBLE : GONE);
+      found |= visible;
+    }
+    setVisibility(found ? VISIBLE : GONE);
+    return found;
   }
 
   /** Keep the action, progress, and inline result of each row in sync. */
@@ -155,11 +170,17 @@ public class DictionaryListView extends LinearLayout
     public final TextView status;
     public final ProgressBar progress;
     private final String display_name;
+    private final View row;
+    private final String searchText;
 
     public DictView(View view, SupportedDictionaries ds, int dict_index)
     {
+      row = view;
       dict_name = ds.dict_name(dict_index);
       display_name = ds.display_name(dict_index);
+      Locale locale = Locale.forLanguageTag(dict_name.replace('_', '-'));
+      searchText = (display_name + " " + dict_name + " " + locale.getDisplayName()
+          + " " + locale.getDisplayName(Locale.ENGLISH)).toLowerCase(Locale.ROOT);
       float size_mb = ds.size(dict_index) / 1048576.f;
       ((TextView)view.findViewById(R.id.dictionary_download_locale))
         .setText(display_name);

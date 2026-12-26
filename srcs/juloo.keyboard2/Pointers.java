@@ -28,6 +28,7 @@ public final class Pointers implements Handler.Callback
   private ArrayList<Pointer> _ptrs = new ArrayList<Pointer>();
   private IPointerEventHandler _handler;
   private Config _config;
+  boolean showSwipeGuide;
 
   public Pointers(IPointerEventHandler h, Config c)
   {
@@ -71,6 +72,25 @@ public final class Pointers implements Handler.Callback
     for (Pointer p : _ptrs)
       if (p.key == k)
         return true;
+    return false;
+  }
+
+  /** Only show a preview for the most recently touched key, never a latch. */
+  KeyValue preview(KeyboardData.Key key)
+  {
+    for (int i = _ptrs.size() - 1; i >= 0; i--)
+    {
+      Pointer ptr = _ptrs.get(i);
+      if (ptr.pointerId < 0) continue;
+      return ptr.key == key && !ptr.hasFlagsAny(FLAG_P_SLIDING) ? ptr.value : null;
+    }
+    return null;
+  }
+
+  boolean showingGuide(KeyboardData.Key key)
+  {
+    for (Pointer p : _ptrs)
+      if (p.key == key && p.pointerId >= 0) return p.guide && p.gesture == null;
     return false;
   }
 
@@ -187,7 +207,10 @@ public final class Pointers implements Handler.Callback
   {
     for (Pointer ptr : _ptrs)
       if (isVoiceTypingHold(ptr.value))
+      {
+        _handler.onVoiceSwipe(true);
         _handler.onPointerUp(ptr.value, ptr.modifiers);
+      }
     clear();
     _handler.onPointerFlagsChanged(true);
   }
@@ -273,8 +296,13 @@ public final class Pointers implements Handler.Callback
   public void onTouchMove(float x, float y, int pointerId)
   {
     Pointer ptr = getPtr(pointerId);
-    if (ptr == null)
+    if (ptr == null) return;
+    // While recording this finger controls cancellation, never the cursor.
+    if (isVoiceTypingHold(ptr.value))
+    {
+      _handler.onVoiceSwipe(ptr.downY - y > _config.keyboard_rows_height_pixels * .8f);
       return;
+    }
     if (ptr.hasFlagsAny(FLAG_P_SLIDING))
     {
       ptr.sliding.onTouchMove(ptr, x, y);
@@ -366,7 +394,8 @@ public final class Pointers implements Handler.Callback
     if (v == null)
       return null;
     for (Pointer p : _ptrs)
-      if (p.key == k && p.hasFlagsAny(FLAG_P_LATCHED)
+      if ((p.key == k || v.getKind() == KeyValue.Kind.Modifier)
+          && p.hasFlagsAny(FLAG_P_LATCHED)
           && p.value != null && p.value.equals(v))
         return p;
     return null;
@@ -452,11 +481,25 @@ public final class Pointers implements Handler.Callback
     if (ptr.hasFlagsAny(FLAG_P_LATCHED) || ptr.value == null)
       return;
     // Key is long-pressable
-    KeyValue kv = KeyModifier.modify_long_press(ptr.value);
+    boolean voiceSpace = _config.space_voice && !_config.editor_config.private_input
+      && ptr.key.role == KeyboardData.Key.Role.Space_bar
+      && ptr.value.getKind() == KeyValue.Kind.Editing
+      && ptr.value.getEditing() == KeyValue.Editing.SPACE_BAR
+      && ptr.key.hasValue(KeyValue.getKeyByName("voice_typing"));
+    KeyValue kv = voiceSpace ? KeyValue.VOICE_TYPING_CHOOSER : KeyModifier.modify_long_press(ptr.value);
     if (!kv.equals(ptr.value))
     {
       ptr.value = kv;
       _handler.onPointerDown(kv, true);
+      return;
+    }
+    // While inspecting hidden hints in chat, wait for a swipe or release.
+    // Modifiers, deletion, cursor repeats and terminal typing are unchanged.
+    if (showSwipeGuide && ptr.gesture == null
+        && (kv.getKind() == KeyValue.Kind.Char || kv.isPinyinDigit()))
+    {
+      ptr.guide = true;
+      _handler.onPointerFlagsChanged(true);
       return;
     }
     // Special keys
@@ -554,6 +597,7 @@ public final class Pointers implements Handler.Callback
     public final KeyboardData.Key key;
     /** Gesture state, see [Gesture]. [null] means the pointer has not moved out of the center region. */
     public Gesture gesture;
+    public boolean guide;
     /** Selected value with [modifiers] applied. */
     public KeyValue value;
     public float downX;
@@ -817,6 +861,7 @@ public final class Pointers implements Handler.Callback
 
   public interface IPointerEventHandler
   {
+    void onVoiceSwipe(boolean cancel);
     /** Key can be modified or removed by returning [null]. */
     public KeyValue modifyKey(KeyValue k, Modifiers mods);
 

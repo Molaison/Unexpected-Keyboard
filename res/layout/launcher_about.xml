@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <TextView style="@style/SettingsGroupTitle" android:text="@string/launcher_about"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:background="@drawable/launcher_card">
+    <Button android:id="@+id/launcher_update" style="@style/LauncherLink" android:drawableEnd="@drawable/settings_chevron"
+        android:text="@string/update_check"/>
+    <View style="@style/SettingsDivider"/>
+    <TextView android:id="@+id/launcher_source" style="@style/LauncherLink" android:text="@string/launcher_source"/>
+    <View style="@style/SettingsDivider"/>
+    <TextView android:id="@+id/launcher_upstream" style="@style/LauncherLink" android:text="@string/launcher_upstream"/>
+  </LinearLayout>
+</LinearLayout>

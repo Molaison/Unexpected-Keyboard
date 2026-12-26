@@ -54,6 +54,8 @@ public final class DoubaoVoiceInput
   {
     InputConnection getCurrentInputConnection();
     void onVoiceStateChanged(State state);
+    default void onVoiceLevel(float level) {}
+    default void onTerminalTranscript(String text, boolean complete) {}
     void onVoiceFailure(String message);
   }
 
@@ -68,6 +70,7 @@ public final class DoubaoVoiceInput
   private boolean destroyed;
   private final DoubaoTextContext textContext = new DoubaoTextContext();
   private EditorInfo pendingEditor;
+  private boolean terminal;
   private EditorSelection latestSelection;
   private String pendingAppPackage = "";
 
@@ -219,6 +222,22 @@ public final class DoubaoVoiceInput
     host.onVoiceStateChanged(State.IDLE);
   }
 
+  /** Explicit cancellation undoes only our own composing span. Leaving the
+   * editor or typing by hand still uses cancel() to keep the visible text. */
+  public void discard()
+  {
+    requireMainThread();
+    SessionRun run = activeRun;
+    if (run != null && run.hasComposingText && host.getCurrentInputConnection() == run.connection
+        && !editorChanged(run))
+    {
+      run.connection.setComposingText(run.replacedSelection, 1);
+      if (run.replacedSelection.length() > 0)
+        run.connection.setSelection(run.initialSelection.start, run.initialSelection.end);
+    }
+    cancel();
+  }
+
   public void shutdown()
   {
     requireMainThread();
@@ -243,6 +262,12 @@ public final class DoubaoVoiceInput
    */
   public void setEditorInfo(EditorInfo info)
   {
+    setEditorInfo(info, false);
+  }
+
+  public void setEditorInfo(EditorInfo info, boolean terminal)
+  {
+    this.terminal = terminal;
     pendingEditor = info;
     latestSelection = info != null && info.initialSelStart >= 0 && info.initialSelEnd >= 0
         ? new EditorSelection(info.initialSelStart, info.initialSelEnd) : null;
@@ -300,7 +325,7 @@ public final class DoubaoVoiceInput
 
   private boolean allowsEditorContext()
   {
-    return pendingEditor != null && DoubaoTextContext.allowsEditorContext(
+    return !terminal && pendingEditor != null && DoubaoTextContext.allowsEditorContext(
         pendingEditor.inputType, pendingEditor.imeOptions);
   }
 
@@ -382,6 +407,16 @@ public final class DoubaoVoiceInput
     if (host.getCurrentInputConnection() != run.connection)
     {
       failInputConnection(run, "The target editor changed during voice input");
+      return;
+    }
+    // A terminal's BaseInputConnection may send the composition to the shell
+    // as soon as it is finished. Keep partial results on the keyboard only.
+    if (terminal)
+    {
+      run.terminalText = run.pendingTranscript;
+      run.pendingTranscript = null;
+      run.lastAppliedTranscriptNs = System.nanoTime();
+      host.onTerminalTranscript(run.terminalText, false);
       return;
     }
     if (editorChanged(run))
@@ -569,6 +604,8 @@ public final class DoubaoVoiceInput
       clearPendingTranscript(run);
       if (run.hasComposingText)
         finishComposingText(run);
+      if (problem == null && !run.terminalText.isEmpty() && host.getCurrentInputConnection() == run.connection)
+        host.onTerminalTranscript(run.terminalText, true);
       if (problem != null)
       {
         Log.e(TAG, "Voice input failed", problem);
@@ -638,6 +675,8 @@ public final class DoubaoVoiceInput
     final Runnable renderTranscript = () -> applyPendingTranscript(this);
     long lastAppliedTranscriptNs;
     String pendingTranscript;
+    String terminalText = "";
+    CharSequence replacedSelection = "";
 
     SessionRun(InputConnection connection)
     {
@@ -645,6 +684,11 @@ public final class DoubaoVoiceInput
       canReadEditorCaret = allowsEditorContext();
       initialSelection = latestSelection;
       contextJson = buildSessionContext(this);
+      if (allowsEditorContext() && initialSelection != null && initialSelection.start != initialSelection.end)
+      {
+        CharSequence selected = connection.getSelectedText(0);
+        if (selected != null) replacedSelection = selected.toString();
+      }
     }
 
     @Override
@@ -762,10 +806,21 @@ public final class DoubaoVoiceInput
       try
       {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+        int frames = 0;
         while (!stopRequested && !cancelled)
         {
           short[] samples = new short[SAMPLES_PER_FRAME];
           int count = readFrame(audioRecord, samples);
+          // Display a peak envelope sampled from the frames already being sent.
+          if (count > 0 && ++frames % 3 == 0)
+          {
+            int peak = 0;
+            for (int i = 0; i < count; i += 4) peak = Math.max(peak, Math.abs((int)samples[i]));
+            float level = Math.min(1f, (float)Math.sqrt(peak / 12000f));
+            mainHandler.post(() -> {
+              if (!stopRequested && !cancelled) host.onVoiceLevel(level);
+            });
+          }
           if (count > 0 && (capture.frames.remainingCapacity() <= 1 || !capture.frames.offer(samples)))
             throw new IOException("Voice processing fell more than 60 seconds behind microphone capture");
           if (count < SAMPLES_PER_FRAME) break;

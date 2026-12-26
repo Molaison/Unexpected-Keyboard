@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<keyboard bottom_row="false">
+  <row>
+    <key c="selectAll"/><key c="cut"/><key c="copy"/><key c="switch_clipboard"/><key c="paste" ne="pasteAsPlainText"/>
+  </row>
+  <row>
+    <key c="undo"/><key c="Home:home"/><key c="up"/><key c="End:end"/><key c="redo"/>
+  </row>
+  <row>
+    <key c="delete_word"/><key c="left"/><key c="down"/><key c="right"/><key c="backspace" ne="delete"/>
+  </row>
+  <row height="0.95">
+    <key role="action" c="switch_text"/>
+    <key role="action" c="shift" nw="ctrl"/>
+    <key width="2" role="space_bar" c="space" w="cursor_left" e="cursor_right"/>
+    <key role="action" c="enter" ne="action"/>
+  </row>
+</keyboard>

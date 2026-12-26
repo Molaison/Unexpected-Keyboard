@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="clip_recent">最近</string>
+  <string name="clip_pinned">固定</string>
+  <string name="clip_repeat">连贴</string>
+  <string name="clip_repeat_description">连续粘贴</string>
+  <string name="clip_repeat_on">已开启连贴，粘贴后保留面板</string>
+  <string name="clip_repeat_off">粘贴后返回键盘</string>
+  <string name="clip_record_off">未开启剪贴板历史</string>
+  <string name="clip_record_enable">开启记录</string>
+  <string name="clip_empty_recent">暂无复制内容</string>
+  <string name="clip_empty_recent_tip">复制文字后，就能在这里粘贴</string>
+  <string name="clip_empty_pinned">暂无固定内容</string>
+  <string name="clip_empty_pinned_tip">点按图钉，把常用片段保存在本机</string>
+  <string name="clip_removed">已取消固定</string>
+  <string name="clip_saved">已固定到本机</string>
+  <string name="clip_copied">已复制</string>
+  <string name="clip_preview_label">预览 %1$s</string>
+  <string name="clip_paste_line">粘贴第 %1$d 行，%2$s</string>
+  <string name="clip_line_title">点选一行粘贴</string>
+  <string name="clip_line_hint">点按任意一行可单独粘贴</string>
+  <string name="clip_terminal_preview">终端预览</string>
+  <string name="clip_terminal_hint">原样粘贴可能会执行命令</string>
+  <string name="clip_no_return">去掉末尾换行</string>
+  <string name="clip_no_controls">去掉控制符</string>
+  <string name="clip_paste_raw">原样粘贴</string>
+  <string name="clip_paste_all">粘贴全文</string>
+  <string name="clip_history_info">最近记录仅在本机内存中暂存，固定内容会单独保存。不会记录来源应用标记为敏感的内容。</string>
+</resources>

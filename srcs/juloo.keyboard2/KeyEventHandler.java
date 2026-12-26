@@ -346,11 +346,15 @@ public final class KeyEventHandler
     switch (ev)
     {
       case COPY: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.copy); break;
-      case PASTE: send_context_menu_action(android.R.id.paste); break;
+      case PASTE:
+      case PASTE_PLAIN:
+        if (_config.editor_config.terminal) _recv.pasteTerminalClipboard();
+        else send_context_menu_action(ev == KeyValue.Editing.PASTE
+            ? android.R.id.paste : android.R.id.pasteAsPlainText);
+        break;
       case CUT: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.cut); break;
       case SELECT_ALL: send_context_menu_action(android.R.id.selectAll); break;
       case SHARE: send_context_menu_action(android.R.id.shareText); break;
-      case PASTE_PLAIN: send_context_menu_action(android.R.id.pasteAsPlainText); break;
       case UNDO: send_context_menu_action(android.R.id.undo); break;
       case REDO: send_context_menu_action(android.R.id.redo); break;
       case REPLACE: send_context_menu_action(android.R.id.replaceText); break;
@@ -417,8 +421,8 @@ public final class KeyEventHandler
     InputConnection conn = _recv.getCurrentInputConnection();
     if (conn == null)
       return;
-    ExtractedText et = get_cursor_pos(conn);
-    if (et != null && can_set_selection(conn))
+    ExtractedText et = can_set_selection(conn) ? get_cursor_pos(conn) : null;
+    if (et != null)
     {
       int sel_start = et.selectionStart;
       int sel_end = et.selectionEnd;
@@ -449,8 +453,8 @@ public final class KeyEventHandler
     InputConnection conn = _recv.getCurrentInputConnection();
     if (conn == null)
       return;
-    ExtractedText et = get_cursor_pos(conn);
-    if (et != null && can_set_selection(conn))
+    ExtractedText et = can_set_selection(conn) ? get_cursor_pos(conn) : null;
+    if (et != null)
     {
       int sel_start = et.selectionStart;
       int sel_end = et.selectionEnd;
@@ -646,6 +650,7 @@ public final class KeyEventHandler
     public InputConnection getCurrentInputConnection();
     public Handler getHandler();
     public void beforeManualInput();
+    public void pasteTerminalClipboard();
   }
 
   class Autocapitalisation_callback implements Autocapitalisation.Callback
