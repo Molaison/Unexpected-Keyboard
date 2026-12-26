@@ -26,8 +26,8 @@ android {
     applicationId = "com.molaison.unexpectedkeyboard.doubao"
     minSdk = 21
     targetSdk { version = release(36) }
-    versionCode = 59
-    versionName = "2.1.3"
+    versionCode = 60
+    versionName = "2.1.4"
     resValue("string", "app_name", "@string/app_name_doubao")
     resValue("bool", "release_updates", "true")
     testInstrumentationRunner = "juloo.keyboard2.PinyinSmokeTest"

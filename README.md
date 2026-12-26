@@ -1,5 +1,9 @@
 # Unexpected Keyboard [<img src="https://hosted.weblate.org/widget/unexpected-keyboard/svg-badge.svg" alt="État de la traduction" />](https://hosted.weblate.org/engage/unexpected-keyboard/)
 
+**豆包版**　[下载最新正式版](https://github.com/Molaison/Unexpected-Keyboard/releases/latest) · [中文输入、剪贴板与 Termux 操作指南](doc/ui-redesign/README.md)
+
+已安装 2.1.3 的用户可在应用首页点「检查更新」，再点版本按钮下载并覆盖安装。请保留旧版，避免丢失设置、固定片段和用户词库。
+
 ---
 
 ⚠️ Google wants to kill the open-source Android community.
@@ -29,11 +33,11 @@ This application contains no ads and is open source.
 Slide from a key toward a corner to enter its secondary symbol. Tap the four-loop
 icon above the keys to open the tools menu, then tap the gear for settings.
 
-### Preview this branch
+### Doubao edition
 
-Run `./gradlew assemblePreview` to build **Unexpected Keyboard · Preview**
-and install the APK alongside your current keyboard. The screenshots show Android
-10 and 15. See the [keyboard and Termux guide](doc/ui-redesign/README.md).
+Get the [latest release](https://github.com/Molaison/Unexpected-Keyboard/releases/latest)
+to update the Doubao edition in place. The screenshots show Android 10 and 15.
+See the [keyboard and Termux guide](doc/ui-redesign/README.md).
 
 | Pinyin | Nine-key Pinyin | Custom toolbar |
 | --- | --- | --- |
@@ -49,12 +53,13 @@ Improve the application translations [using Weblate](https://hosted.weblate.org/
 
 ## 中文输入、剪贴板与 Termux
 
-上图展示本分支的预览版。用 `./gradlew assemblePreview` 构建后，在 Android 的输入法列表中
-选择 **Unexpected Keyboard · Preview**。预览版可以与原版并存，设置、固定片段和用户词库相互独立。
-
 [GitHub Releases](https://github.com/Molaison/Unexpected-Keyboard/releases/latest)
-提供已经发布的豆包版。正式版在打开首页时自动检查新版本，也可以点「检查更新」。
-发现新版后，点版本按钮在浏览器下载，再打开 APK 由 Android 确认安装。
+提供签名的豆包版 APK，包名为 `com.molaison.unexpectedkeyboard.doubao`。
+正式版打开首页时每天自动检查一次更新，也可随时手动检查。发现新版后，
+点版本按钮在浏览器下载，再打开 APK 由 Android 确认安装。
+
+开发者可以用 `./gradlew assemblePreview` 构建独立的 **Unexpected Keyboard · Preview**。
+预览版与正式版可以并存，设置、固定片段和用户词库相互独立。
 
 本分支提供 **26 键全拼和九宫格拼音**。点中英键切换语言，点工具栏的键盘图标
 选择布局。输入时，拼音和候选在工具栏原位出现。左右划动浏览候选，点下箭头
