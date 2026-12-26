@@ -6,6 +6,7 @@ import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import androidx.core.os.UserManagerCompat;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -94,7 +95,8 @@ public final class PinyinInput implements AutoCloseable
     resetWithoutEditor();
     nineKey = preferNineKey;
     if (decoder != null) composition = newComposition();
-    available = permitsChinese(info.inputType);
+    // The personal dictionary lives in credential-encrypted storage.
+    available = permitsChinese(info.inputType) && UserManagerCompat.isUserUnlocked(context);
     chinese = available && preferChinese && !prefersLatin(info.inputType);
     // Some terminal views advertise text input but forward the composing span
     // to the shell. Only the candidate bar should show uncommitted syllables.

@@ -62,7 +62,7 @@ public final class DoubaoVoiceInput
   private final Context context;
   private final Host host;
   private final Handler mainHandler;
-  private final DoubaoAsrClient asrClient;
+  private DoubaoAsrClient asrClient;
   private final ExecutorService executor;
   private final Object lock = new Object();
 
@@ -79,7 +79,6 @@ public final class DoubaoVoiceInput
     this.context = context.getApplicationContext();
     this.host = host;
     mainHandler = new Handler(Looper.getMainLooper());
-    asrClient = new DoubaoAsrClient(this.context);
     executor = Executors.newSingleThreadExecutor(new ThreadFactory()
     {
       @Override
@@ -249,7 +248,7 @@ public final class DoubaoVoiceInput
     }
     cancel();
     executor.shutdownNow();
-    asrClient.shutdown();
+    if (asrClient != null) asrClient.shutdown();
   }
 
   /** Shared context store; hotwords and correction pairs can be fed here. */
@@ -356,6 +355,9 @@ public final class DoubaoVoiceInput
     if (connection == null)
       throw new IllegalStateException("No active InputConnection for voice input");
 
+    // The IME starts during Direct Boot. Open the encrypted credential store
+    // only on the first voice request, after Android has unlocked the user.
+    if (asrClient == null) asrClient = new DoubaoAsrClient(context);
     SessionRun run = new SessionRun(connection);
     activeRun = run;
     Log.i(TAG, "voice_start_requested");

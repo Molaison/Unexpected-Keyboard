@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.UserManagerCompat;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -361,7 +362,6 @@ public class Keyboard2 extends InputMethodService
 
   private void refreshSubtypeImm()
   {
-    _config.shouldOfferVoiceTyping = true;
     KeyboardData default_layout = null;
     _config.device_locales = DeviceLocales.load(this);
     if (_config.device_locales.default_ != null)
@@ -465,12 +465,14 @@ public class Keyboard2 extends InputMethodService
     _tools = null;
     if (!restarting) _terminalRowOverride = null;
     _config.editor_config.refresh(info, getResources());
+    _config.shouldOfferVoiceTyping = UserManagerCompat.isUserUnlocked(this);
     // The server re-ranks the transcript with the text around the cursor and
     // the target package: feed both into the ASR session on every start.
     _doubaoVoiceInput.setEditorInfo(info, _config.editor_config.terminal);
     _doubaoVoiceInput.setAppPackage(info != null ? info.packageName : null);
     _pinyin.start(info, !_config.editor_config.terminal && _preferences.getBoolean("chinese_mode", true),
         _preferences.getBoolean("chinese_nine_key", false), _config.editor_config.terminal);
+    _config.editor_config.pinyin_available = _pinyin.isAvailable();
     refresh_config();
     _currentSpecialLayout = refresh_special_layout();
     _keyboard_layout_view.setKeyboard(current_layout());

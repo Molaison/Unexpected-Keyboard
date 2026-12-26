@@ -52,7 +52,6 @@ public final class EditorConfig
     int inputType = info.inputType & InputType.TYPE_MASK_CLASS;
     int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
     int options = info.imeOptions;
-    pinyin_available = juloo.keyboard2.pinyin.PinyinInput.permitsChinese(info.inputType);
     terminal = inputType == InputType.TYPE_NULL || "com.termux".equals(info.packageName)
         && inputType == InputType.TYPE_CLASS_TEXT
         && (info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
